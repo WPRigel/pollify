@@ -2,9 +2,9 @@
 Contributors: sabbir1991, wprigel
 Tags: poll plugin, poll, poll maker, vote, survey
 Requires at least: 6.0
-Tested up to: 6.9.1
+Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.0.14
+Stable tag: 1.0.15
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -207,6 +207,10 @@ Sure, there is! Check out our [official documentation](https://wprigel.com/docs/
 8. IP details
 
 == Changelog ==
+
+v1.0.15 -> December 15, 2026
+--------------------------------------------
+- [Compatibility] Tested with WordPress 7.2.
 
 v1.0.14 -> June 13, 2026
 --------------------------------------------
