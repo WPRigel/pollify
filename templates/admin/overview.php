@@ -247,13 +247,13 @@ $updated_message = pollify_filter_input( INPUT_GET, 'updated', POLLIFY_FILTER_SA
 								<li>
 									<div class="vote-info">
 										<?php
-										$user_id = $recent_vote['user_id'] ?? 0;
-										if ( $user_id ) {
-											$user = get_user_by( 'ID', $user_id );
-										}
+										$user_id = (int) ( $recent_vote['user_id'] ?? 0 );
+										$user    = $user_id ? get_user_by( 'ID', $user_id ) : false;
 										?>
 										<?php if ( ! empty( $user ) ) : ?>
 											<div class="user-name"><?php echo esc_html( $user->display_name ); ?></div>
+										<?php elseif ( $user_id ) : ?>
+											<div class="user-name"><?php esc_html_e( 'Deleted user', 'poll-creator' ); ?></div>
 										<?php else : ?>
 											<div class="user-name"><?php esc_html_e( 'Guest', 'poll-creator' ); ?></div>
 										<?php endif; ?>
@@ -264,7 +264,9 @@ $updated_message = pollify_filter_input( INPUT_GET, 'updated', POLLIFY_FILTER_SA
 											<?php endif; ?>
 											<span class="user-ip">
 												<?php
-												if ( ! empty( $recent_vote['user_ip'] ) ) {
+												if ( ! pollify_user_can_view_voter_ips() ) {
+													esc_html_e( 'Hidden', 'poll-creator' );
+												} elseif ( ! empty( $recent_vote['user_ip'] ) ) {
 													echo esc_html( $recent_vote['user_ip'] );
 												} else {
 													echo wp_kses_post( '<span title="' . esc_attr__( 'No IP address collected (anonymous voting enabled)', 'poll-creator' ) . '">' . esc_html__( 'N/A', 'poll-creator' ) . '</span>' );

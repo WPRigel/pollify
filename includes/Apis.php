@@ -2,7 +2,7 @@
 /**
  * Main plugin class.
  *
- * @package wpRigel\Automator
+ * @package wpRigel\Pollify
  * @since 1.0.0
  */
 
@@ -36,6 +36,32 @@ class Apis {
 	 */
 	public function setup_hooks(): void {
 		add_action( 'rest_api_init', [ $this, 'register_rest_routes' ], 10 );
+
+		// Core checks the REST nonce at priority 100.
+		add_filter( 'rest_authentication_errors', [ $this, 'allow_guests_with_expired_nonce' ], 101 );
+	}
+
+	/**
+	 * Let guests vote from a page that was cached longer than the REST nonce is valid.
+	 *
+	 * WordPress adds a REST nonce to every page, also for guests, and refuses requests with an
+	 * expired one. Without any nonce the same request is handled as a guest request, so do that
+	 * here as well. The vote itself is still protected by its own nonce.
+	 *
+	 * Logged-in users keep the error, because their browser uses it to get a fresh nonce.
+	 *
+	 * @param \WP_Error|null|true $result Authentication result so far.
+	 *
+	 * @return \WP_Error|null|true
+	 */
+	public function allow_guests_with_expired_nonce( $result ) {
+		if ( ! is_wp_error( $result ) || 'rest_cookie_invalid_nonce' !== $result->get_error_code() || is_user_logged_in() ) {
+			return $result;
+		}
+
+		$route = (string) ( $GLOBALS['wp']->query_vars['rest_route'] ?? '' );
+
+		return preg_match( '#^/pollify/v1/(vote/[^/]+|nonce)/?$#', $route ) ? true : $result;
 	}
 
 	/**

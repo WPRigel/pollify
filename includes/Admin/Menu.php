@@ -49,6 +49,66 @@ class Menu {
 
 		// Load feedback poll overview template.
 		add_action( 'pollify_load_feedback_overview_template', [ $this, 'load_feedback_overview_template' ] );
+
+		// Footer texts on pollify pages. WordPress adds its version on the right at priority 10.
+		add_filter( 'admin_footer_text', [ $this, 'footer_rating_text' ] );
+		add_filter( 'update_footer', [ $this, 'footer_thanks_text' ], 11 );
+	}
+
+	/**
+	 * Check if the current page is the pollify page or one of its sub pages.
+	 *
+	 * @return bool
+	 */
+	private function is_pollify_screen(): bool {
+		$screen = get_current_screen();
+
+		return is_object( $screen ) && 'pollify' === $screen->parent_base;
+	}
+
+	/**
+	 * Ask for a rating on the left side of the admin footer.
+	 *
+	 * @param string $text Footer text.
+	 *
+	 * @return string
+	 */
+	public function footer_rating_text( $text ) {
+		if ( ! $this->is_pollify_screen() ) {
+			return $text;
+		}
+
+		$link = sprintf(
+			'<a href="%1$s" target="_blank" rel="noopener noreferrer" aria-label="%2$s" style="color:#b26200;text-decoration:none;">&#9733;&#9733;&#9733;&#9733;&#9733;</a>',
+			esc_url( 'https://wordpress.org/support/plugin/poll-creator/reviews/?filter=5#new-post' ),
+			esc_attr__( 'five star (opens in a new tab)', 'poll-creator' )
+		);
+
+		return '<span id="footer-thankyou">' . sprintf(
+			/* translators: 1: Plugin name, 2: Link with five stars */
+			esc_html__( 'If you like %1$s, please give us a %2$s rating.', 'poll-creator' ),
+			'<strong>Pollify</strong>',
+			$link
+		) . '</span>';
+	}
+
+	/**
+	 * Thank the user on the right side of the admin footer.
+	 *
+	 * @param string $text Footer text.
+	 *
+	 * @return string
+	 */
+	public function footer_thanks_text( $text ) {
+		if ( ! $this->is_pollify_screen() ) {
+			return $text;
+		}
+
+		return sprintf(
+			/* translators: %s: Link to the wpRigel website */
+			esc_html__( 'Thanks for choosing %s', 'poll-creator' ),
+			sprintf( '<a href="%s" target="_blank" rel="noopener noreferrer">wpRigel</a>', esc_url( 'https://wprigel.com/' ) )
+		);
 	}
 
 	/**
@@ -172,6 +232,10 @@ class Menu {
 
 			$feedback = \wpRigel\Pollify\FeedbackManager::get_instance()->get( $poll_id );
 
+			if ( ! is_wp_error( $feedback ) && ! pollify_user_can_view_poll( $feedback ) ) {
+				$feedback = new \WP_Error( 'poll-not-allowed', __( 'You are not allowed to see this poll.', 'poll-creator' ) );
+			}
+
 			// Need to do more styles later update.
 			if ( is_wp_error( $feedback ) ) {
 				echo '<div class="wrap">';
@@ -255,106 +319,48 @@ class Menu {
 			return;
 		}
 
-		if ( 'reset_results' === $action && current_user_can( 'edit_posts' ) && wp_verify_nonce( $nonce, 'pollify_reset_results' ) ) {
-			$client_id = pollify_filter_input( INPUT_GET, 'poll_id', POLLIFY_FILTER_SANITIZE_STRING );
+		$client_id = (string) pollify_filter_input( INPUT_GET, 'poll_id', POLLIFY_FILTER_SANITIZE_STRING );
 
-			if ( ! empty( $client_id ) ) {
-				\wpRigel\Pollify\Votes::get_instance()->reset_results( $client_id );
+		if ( 'reset_results' === $action && '' !== $client_id && wp_verify_nonce( $nonce, 'pollify_reset_results_' . $client_id ) ) {
+			$this->get_manageable_poll( $client_id );
 
-				wp_safe_redirect( admin_url( 'admin.php?page=pollify&updated=1' ) );
-				exit;
-			}
+			\wpRigel\Pollify\Votes::get_instance()->reset_results( $client_id );
+
+			wp_safe_redirect( admin_url( 'admin.php?page=pollify&updated=1' ) );
+			exit;
 		}
 
-		if ( 'trash_poll' === $action && current_user_can( 'edit_posts' ) && wp_verify_nonce( $nonce, 'pollify_trash_poll' ) ) {
-			$client_id    = pollify_filter_input( INPUT_GET, 'poll_id', POLLIFY_FILTER_SANITIZE_STRING );
-			$reference_id = pollify_filter_input( INPUT_GET, 'reference_id', FILTER_VALIDATE_INT );
+		if ( 'trash_poll' === $action && '' !== $client_id && wp_verify_nonce( $nonce, 'pollify_trash_poll_' . $client_id ) ) {
+			$poll = $this->get_manageable_poll( $client_id );
 
-			if ( ! empty( $client_id ) ) {
-				// First, remove the block from post if there's a reference.
-				if ( ! empty( $reference_id ) ) {
-					$post = get_post( $reference_id );
+			// First, remove the block from the post, then move the poll to trash.
+			$this->remove_poll_block_from_post( $poll );
+			\wpRigel\Pollify\FeedbackManager::get_instance()->trash( $client_id );
 
-					if ( $post && ! is_wp_error( $post ) ) {
-						$content = $post->post_content;
-						$blocks  = parse_blocks( $content );
-						$changed = false;
-
-						// Remove the poll block with matching client_id.
-						$filtered_blocks = $this->pollify_filter_blocks_recursive( $blocks, $client_id, $changed );
-
-						if ( $changed ) {
-							$new_content = serialize_blocks( $filtered_blocks );
-
-							wp_update_post(
-								[
-									'ID'           => $reference_id,
-									'post_content' => $new_content,
-								]
-							);
-						}
-					}
-				}
-
-				// Now move the poll to trash.
-				\wpRigel\Pollify\FeedbackManager::get_instance()->trash( $client_id );
-
-				wp_safe_redirect( admin_url( 'admin.php?page=pollify&trashed=1' ) );
-				exit;
-			}
+			wp_safe_redirect( admin_url( 'admin.php?page=pollify&trashed=1' ) );
+			exit;
 		}
 
-		if ( 'delete_poll' === $action && current_user_can( 'edit_posts' ) && wp_verify_nonce( $nonce, 'pollify_delete_poll' ) ) {
-			$client_id    = pollify_filter_input( INPUT_GET, 'poll_id', POLLIFY_FILTER_SANITIZE_STRING );
-			$reference_id = pollify_filter_input( INPUT_GET, 'reference_id', FILTER_VALIDATE_INT );
+		if ( 'delete_poll' === $action && '' !== $client_id && wp_verify_nonce( $nonce, 'pollify_delete_poll_' . $client_id ) ) {
+			$poll = $this->get_manageable_poll( $client_id );
 
-			if ( ! empty( $client_id ) && ! empty( $reference_id ) ) {
-				$post = get_post( $reference_id );
-
-				if ( $post && ! is_wp_error( $post ) ) {
-					$content = $post->post_content;
-					$blocks  = parse_blocks( $content );
-					$changed = false;
-
-					// Remove the poll block with matching client_id.
-					$filtered_blocks = $this->pollify_filter_blocks_recursive( $blocks, $client_id, $changed );
-
-					if ( $changed ) {
-						$new_content = serialize_blocks( $filtered_blocks );
-
-						$result = wp_update_post(
-							[
-								'ID'           => $reference_id,
-								'post_content' => $new_content,
-							]
-						);
-
-						if ( is_wp_error( $result ) ) {
-							wp_die( esc_html__( 'Failed to update the post content.', 'poll-creator' ) );
-						}
-					}
-
-					// Now delete the poll data.
-					\wpRigel\Pollify\FeedbackManager::get_instance()->delete( $client_id );
-				}
-
-				wp_safe_redirect( admin_url( 'admin.php?page=pollify&deleted=1' ) );
-				exit;
+			if ( is_wp_error( $this->remove_poll_block_from_post( $poll ) ) ) {
+				wp_die( esc_html__( 'Failed to update the post content.', 'poll-creator' ) );
 			}
+
+			// Now delete the poll data.
+			\wpRigel\Pollify\FeedbackManager::get_instance()->delete( $client_id );
+
+			wp_safe_redirect( admin_url( 'admin.php?page=pollify&deleted=1' ) );
+			exit;
 		}
 
 		$ip = pollify_filter_input( INPUT_GET, 'ip_address', POLLIFY_FILTER_SANITIZE_STRING );
 
 		if ( 'pollify_remove_ip' === $action
 			&& current_user_can( 'manage_options' )
-			&& wp_verify_nonce( $nonce, 'pollify_remove_ip_' . $ip )
+			&& wp_verify_nonce( $nonce, 'pollify_remove_ip_' . $client_id . '_' . $ip )
 		) {
-
-			$poll_id = pollify_filter_input(
-				INPUT_GET,
-				'poll_id',
-				POLLIFY_FILTER_SANITIZE_STRING,
-			);
 
 			$redirect_url = pollify_filter_input(
 				INPUT_GET,
@@ -365,7 +371,7 @@ class Menu {
 			// Need to call remove_vote from Votes class to remove the IP address.
 			$result = \wpRigel\Pollify\Votes::get_instance()->remove_vote(
 				[
-					'client_id' => $poll_id,
+					'client_id' => $client_id,
 					'user_ip'   => $ip,
 				]
 			);
@@ -395,7 +401,10 @@ class Menu {
 			$nonce        = pollify_filter_input( INPUT_GET, '_wpnonce', POLLIFY_FILTER_SANITIZE_STRING );
 			$redirect_url = pollify_filter_input( INPUT_GET, 'redirect_url', FILTER_VALIDATE_URL ) ?? '';
 
-			if ( $vote_id && wp_verify_nonce( $nonce, 'pollify_delete_vote_' . $vote_id ) && current_user_can( 'edit_posts' ) ) {
+			if ( $vote_id && wp_verify_nonce( $nonce, 'pollify_delete_vote_' . $vote_id ) ) {
+				// Use the poll of the vote itself, not the one named in the request.
+				$this->get_manageable_poll( \wpRigel\Pollify\Votes::get_instance()->get_vote_client_id( $vote_id ) );
+
 				\wpRigel\Pollify\Votes::get_instance()->delete_vote_by_id( $vote_id );
 
 				// Redirect to remove query args to avoid repeat deletion on refresh.
@@ -411,6 +420,62 @@ class Menu {
 				exit;
 			}
 		}
+	}
+
+	/**
+	 * Get a poll the current user can manage. Stops the request when it is not allowed.
+	 *
+	 * @param string $client_id Poll client ID.
+	 *
+	 * @return object Poll object.
+	 */
+	private function get_manageable_poll( string $client_id ) {
+		$poll = \wpRigel\Pollify\FeedbackManager::get_instance()->get( $client_id );
+
+		if ( is_wp_error( $poll ) ) {
+			wp_die( esc_html__( 'Poll not found', 'poll-creator' ), '', [ 'response' => 404 ] );
+		}
+
+		if ( ! pollify_user_can_manage_poll( $poll ) ) {
+			wp_die( esc_html__( 'You are not allowed to change this poll.', 'poll-creator' ), '', [ 'response' => 403 ] );
+		}
+
+		return $poll;
+	}
+
+	/**
+	 * Remove the block of a poll from the post that holds it.
+	 *
+	 * @param object $poll Poll object.
+	 *
+	 * @return int|\WP_Error Post ID when the post was updated, 0 when there was nothing to do.
+	 */
+	private function remove_poll_block_from_post( $poll ) {
+		$post_id = pollify_get_poll_post_id( $poll );
+
+		if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) ) {
+			return 0;
+		}
+
+		$changed = false;
+		$blocks  = $this->pollify_filter_blocks_recursive(
+			parse_blocks( get_post_field( 'post_content', $post_id, 'raw' ) ),
+			$poll->get_client_id(),
+			$changed
+		);
+
+		if ( ! $changed ) {
+			return 0;
+		}
+
+		return wp_update_post(
+			[
+				'ID'           => $post_id,
+				// WordPress removes one level of slashes on save.
+				'post_content' => wp_slash( serialize_blocks( $blocks ) ),
+			],
+			true
+		);
 	}
 
 	/**
@@ -438,7 +503,27 @@ class Menu {
 
 			// Recursively check inner blocks.
 			if ( ! empty( $block['innerBlocks'] ) ) {
-				$block['innerBlocks'] = $this->pollify_filter_blocks_recursive( $block['innerBlocks'], $poll_client_id, $changed );
+				$inner_blocks  = [];
+				$inner_content = [];
+				$index         = 0;
+
+				// Every null in innerContent is the place of one inner block, so both lists have to change together.
+				foreach ( $block['innerContent'] as $chunk ) {
+					if ( null !== $chunk ) {
+						$inner_content[] = $chunk;
+						continue;
+					}
+
+					$kept = $this->pollify_filter_blocks_recursive( [ $block['innerBlocks'][ $index++ ] ], $poll_client_id, $changed );
+
+					if ( $kept ) {
+						$inner_blocks[]  = $kept[0];
+						$inner_content[] = null;
+					}
+				}
+
+				$block['innerBlocks']  = $inner_blocks;
+				$block['innerContent'] = $inner_content;
 			}
 
 			$filtered[] = $block;

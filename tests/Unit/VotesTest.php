@@ -242,6 +242,66 @@ class VotesTest extends AbstractTestCase {
 		$this->assertSame( 'invalid_poll_option', $result->get_error_code() );
 	}
 
+	public function test_vote_counts_a_repeated_option_once(): void {
+		$this->mock_poll_cache( [ 'optionType' => 'radio' ] );
+
+		$result = Votes::get_instance()->vote( [
+			'client_id'  => self::CLIENT_ID,
+			'option_ids' => array_fill( 0, 500, 'opt1' ),
+		] );
+
+		$this->assertIsArray( $result );
+		$this->assertCount( 1, $result['ids'] );
+	}
+
+	public function test_vote_refuses_two_options_in_a_single_choice_poll(): void {
+		foreach ( [ [ 'optionType' => 'radio' ], [] ] as $settings ) {
+			$this->mock_poll_cache( $settings );
+
+			$result = Votes::get_instance()->vote( [
+				'client_id'  => self::CLIENT_ID,
+				'option_ids' => [ 'opt1', 'opt2' ],
+			] );
+
+			$this->assertInstanceOf( WP_Error::class, $result );
+			$this->assertSame( 'too_many_options', $result->get_error_code() );
+			$this->assertNull( $this->wpdb_mock->last_insert );
+		}
+	}
+
+	public function test_vote_accepts_each_option_once_in_a_multiple_choice_poll(): void {
+		$this->mock_poll_cache( [ 'optionType' => 'multi-check' ] );
+
+		$result = Votes::get_instance()->vote( [
+			'client_id'  => self::CLIENT_ID,
+			'option_ids' => [ 'opt1', 'opt2', 'opt1' ],
+		] );
+
+		$this->assertIsArray( $result );
+		$this->assertCount( 2, $result['ids'] );
+	}
+
+	public function test_vote_ignores_values_that_are_not_strings(): void {
+		$this->mock_poll_cache();
+
+		$result = Votes::get_instance()->vote( [
+			'client_id'  => self::CLIENT_ID,
+			'option_ids' => [ [ 'opt1' ], 5, null ],
+		] );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'invalid_poll_option', $result->get_error_code() );
+	}
+
+	public function test_get_votes_cleans_stored_option_text(): void {
+		Functions\expect( 'wp_kses_post' )->once()->with( '<img src=x onerror=alert(1)>' )->andReturn( '<img src="x">' );
+		$this->wpdb_mock->get_res_seq = [ [ [ 'option' => '<img src=x onerror=alert(1)>' ], [ 'option' => 'Plain' ], [ 'option' => null ] ] ];
+
+		$votes = Votes::get_instance()->get_votes( [ 'client_id' => self::CLIENT_ID ] );
+
+		$this->assertSame( [ '<img src="x">', 'Plain', null ], array_column( $votes, 'option' ) );
+	}
+
 	public function test_vote_anonymous_voting_nullifies_personal_data(): void {
 		$this->mock_poll_cache( [ 'anonymousVoting' => true ] );
 		$this->wpdb_mock->insert_val = 1;

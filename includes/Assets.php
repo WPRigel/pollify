@@ -67,7 +67,7 @@ class Assets {
 	/**
 	 * Get file version.
 	 *
-	 * @param string             $file File path.
+	 * @param string             $file File path relative to the assets/ directory.
 	 * @param int|string|boolean $ver  File version.
 	 *
 	 * @return bool|false|int
@@ -77,7 +77,7 @@ class Assets {
 			return $ver;
 		}
 
-		$file_path = sprintf( '%s/%s', POLLIFY_ASSET_BUILD_PATH, $file );
+		$file_path = sprintf( '%s/%s', POLLIFY_ASSET_PATH, $file );
 
 		return file_exists( $file_path ) ? filemtime( $file_path ) : false;
 	}
@@ -87,7 +87,7 @@ class Assets {
 	 * Register a new script.
 	 *
 	 * @param string           $handle    Name of the script. Should be unique.
-	 * @param string|bool      $file       script file, path of the script relative to the assets/build/ directory.
+	 * @param string|bool      $file       script file, path of the script relative to the assets/ directory.
 	 * @param array            $deps      Optional. An array of registered script handles this script depends on. Default empty array.
 	 * @param string|bool|null $ver       Optional. String specifying script version number, if not set, filetime will be used as version number.
 	 * @param bool             $in_footer Optional. Whether to enqueue the script before </body> instead of in the <head>.
@@ -105,7 +105,7 @@ class Assets {
 	 * Register a CSS stylesheet.
 	 *
 	 * @param string           $handle Name of the stylesheet. Should be unique.
-	 * @param string|bool      $file    style file, path of the script relative to the assets/build/ directory.
+	 * @param string|bool      $file    style file, path of the script relative to the assets/ directory.
 	 * @param array            $deps   Optional. An array of registered stylesheet handles this stylesheet depends on. Default empty array.
 	 * @param string|bool|null $ver    Optional. String specifying script version number, if not set, filetime will be used as version number.
 	 * @param string           $media  Optional. The media for which this stylesheet has been defined.

@@ -97,12 +97,12 @@ class IPsListTable extends \WP_List_Table {
 		switch ( $column_name ) {
 			case 'id':
 			case 'ip':
-				return ! empty( $item['ip'] ) ? $item['ip'] : __( 'N/A', 'poll-creator' );
+				return ! empty( $item['ip'] ) ? $this->column_ip( $item ) : __( 'N/A', 'poll-creator' );
 			case 'location':
-				return ! empty( $item['location'] ) ? $item['location'] : __( 'N/A', 'poll-creator' );
+				return ! empty( $item['location'] ) ? esc_html( $item['location'] ) : __( 'N/A', 'poll-creator' );
 			case 'votes':
 			default:
-				return $item[ $column_name ];
+				return esc_html( $item[ $column_name ] ?? '' );
 		}
 	}
 
@@ -204,7 +204,7 @@ class IPsListTable extends \WP_List_Table {
 		}
 
 		// Set search term if someonce search.
-		if ( ! empty( $search ) ) {
+		if ( ! empty( $search ) && pollify_user_can_view_voter_ips() ) {
 			$args['search'] = $search;
 		}
 

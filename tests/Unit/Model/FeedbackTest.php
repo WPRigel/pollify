@@ -58,6 +58,17 @@ class FeedbackTest extends AbstractTestCase {
 		$this->assertFalse( $feedback->is_poll_closed() );
 	}
 
+	public function test_getters_return_strings_for_null_columns(): void {
+		$columns  = [ 'client_id', 'title', 'description', 'type', 'status', 'reference', 'created_at' ];
+		$feedback = new class( array_fill_keys( $columns, null ) ) extends Feedback {
+			public function vote( array $options = [], $request = [] ): void {} // phpcs:ignore
+		};
+
+		foreach ( $columns as $column ) {
+			$this->assertSame( '', $feedback->{"get_$column"}(), $column );
+		}
+	}
+
 	// -----------------------------------------------------------------------
 	// validate_vote_request()
 	// -----------------------------------------------------------------------

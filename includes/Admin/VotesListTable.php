@@ -96,14 +96,14 @@ class VotesListTable extends \WP_List_Table {
 			case 'id':
 			case 'name':
 			case 'location':
-				return $item['user_location'];
+				return esc_html( $item['user_location'] ?? '' );
 			case 'ip_address':
-				return $item['user_ip'];
+				return $this->column_ip_address( $item );
 			case 'vote':
-				return $item['option'];
+				return $this->column_vote( $item );
 			case 'created_at':
 			default:
-				return $item[ $column_name ];
+				return esc_html( $item[ $column_name ] ?? '' );
 		}
 	}
 
@@ -128,13 +128,13 @@ class VotesListTable extends \WP_List_Table {
 	 * @return string
 	 */
 	public function column_name( $item ) {
-		$user_id = $item['user_id'] ?? 0;
+		$user_id = (int) ( $item['user_id'] ?? 0 );
+		$user    = $user_id ? get_user_by( 'ID', $user_id ) : false;
+		$name    = $user_id ? esc_html__( 'Deleted user', 'poll-creator' ) : esc_html__( 'Guest', 'poll-creator' );
 
-		if ( $user_id ) {
-			$user = get_user_by( 'ID', $user_id );
+		if ( $user ) {
+			$name = esc_html( $user->display_name );
 		}
-
-		$name = ! empty( $user ) ? esc_html( $user->display_name ) : esc_html__( 'Guest', 'poll-creator' );
 
 		// Build row actions including delete.
 		$actions = [];
@@ -143,7 +143,7 @@ class VotesListTable extends \WP_List_Table {
 		$vote_id = intval( $item['id'] ?? 0 );
 		$tab     = pollify_filter_input( INPUT_GET, 'tab', POLLIFY_FILTER_SANITIZE_STRING ) ?: '';
 
-		if ( current_user_can( 'edit_posts' ) && $vote_id ) {
+		if ( $vote_id && pollify_user_can_manage_poll( $this->poll ) ) {
 			$delete_url = wp_nonce_url(
 				add_query_arg(
 					[
@@ -179,6 +179,17 @@ class VotesListTable extends \WP_List_Table {
 	}
 
 	/**
+	 * Render the column vote.
+	 *
+	 * @param array $item The current item.
+	 *
+	 * @return string
+	 */
+	public function column_vote( $item ) {
+		return wp_kses_post( $item['option'] ?? '' );
+	}
+
+	/**
 	 * Render the column location.
 	 *
 	 * @param array $item The current item.
@@ -205,6 +216,10 @@ class VotesListTable extends \WP_List_Table {
 	 * @return string
 	 */
 	public function column_ip_address( $item ) {
+		if ( ! pollify_user_can_view_voter_ips() ) {
+			return esc_html__( 'Hidden', 'poll-creator' );
+		}
+
 		if ( ! empty( $item['user_ip'] ) ) {
 			return esc_html( $item['user_ip'] );
 		} else {
@@ -301,7 +316,7 @@ class VotesListTable extends \WP_List_Table {
 		}
 
 		// Set search term if someonce search.
-		if ( ! empty( $search ) ) {
+		if ( ! empty( $search ) && pollify_user_can_view_voter_ips() ) {
 			$args['search'] = $search;
 		}
 

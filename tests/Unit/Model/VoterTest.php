@@ -116,4 +116,53 @@ class VoterTest extends AbstractTestCase {
 
 		unset( $_SERVER['HTTP_CLIENT_IP'] );
 	}
+
+	// -----------------------------------------------------------------------
+	// Cloudflare header
+	// -----------------------------------------------------------------------
+
+	/**
+	 * @dataProvider provide_cloudflare_requests
+	 */
+	public function test_cloudflare_header_is_only_used_for_cloudflare_connections( string $remote_addr, ?string $forwarded_for, string $expected ): void {
+		$voter                            = $this->make_voter( remote_addr: $remote_addr );
+		$_SERVER['HTTP_CF_CONNECTING_IP'] = '8.8.4.4';
+
+		if ( null !== $forwarded_for ) {
+			$_SERVER['HTTP_X_FORWARDED_FOR'] = $forwarded_for;
+		}
+
+		$ip = $voter->get_user_ip();
+		unset( $_SERVER['HTTP_CF_CONNECTING_IP'], $_SERVER['HTTP_X_FORWARDED_FOR'] );
+
+		$this->assertSame( $expected, $ip );
+	}
+
+	public static function provide_cloudflare_requests(): array {
+		return [
+			'fake header, direct visitor'            => [ '9.9.9.9', null, '9.9.9.9' ],
+			'fake header and fake forwarded address' => [ '9.9.9.9', '172.70.1.1', '9.9.9.9' ],
+			'Cloudflare IPv4'                        => [ '172.70.1.1', null, '8.8.4.4' ],
+			'first address of a network'             => [ '104.16.0.0', null, '8.8.4.4' ],
+			'last address of a network'              => [ '104.27.255.255', null, '8.8.4.4' ],
+			'just outside a network'                 => [ '104.28.0.0', null, '104.28.0.0' ],
+			'Cloudflare IPv6'                        => [ '2606:4700::1111', null, '8.8.4.4' ],
+			'Cloudflare IPv6, /29 network'           => [ '2a06:98c7::1', null, '8.8.4.4' ],
+			'outside the /29 network'                => [ '2a06:98c8::1', null, '2a06:98c8::1' ],
+			'Cloudflare, then local proxy'           => [ '10.0.0.5', '1.1.1.1, 172.70.1.1', '8.8.4.4' ],
+			'local proxy without Cloudflare'         => [ '10.0.0.5', '172.70.1.1, 9.9.9.9', '10.0.0.5' ],
+			'local proxy without forwarded address'  => [ '10.0.0.5', null, '10.0.0.5' ],
+		];
+	}
+
+	public function test_cloudflare_header_is_used_when_proxy_headers_are_trusted(): void {
+		$voter                            = $this->make_voter( remote_addr: '9.9.9.9' );
+		$_SERVER['HTTP_CF_CONNECTING_IP'] = '8.8.4.4';
+		Functions\when( 'apply_filters' )->justReturn( true );
+
+		$ip = $voter->get_user_ip();
+		unset( $_SERVER['HTTP_CF_CONNECTING_IP'] );
+
+		$this->assertSame( '8.8.4.4', $ip );
+	}
 }

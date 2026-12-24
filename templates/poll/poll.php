@@ -32,7 +32,7 @@ if ( ! empty( $attributes['pollClientId'] ) ) {
 $require_login        = ! empty( $attributes['requireLogin'] );
 $require_login_action = $attributes['requireLoginAction'] ?? 'hide';
 $user_not_logged_in   = $require_login && ! is_user_logged_in();
-$custom_login_url     = ! empty( $attributes['requireLoginUrl'] ) ? $attributes['requireLoginUrl'] : '';
+$custom_login_url     = ! empty( $attributes['requireLoginUrl'] ) ? esc_url_raw( $attributes['requireLoginUrl'], [ 'http', 'https' ] ) : '';
 $login_url            = $custom_login_url
 	? add_query_arg( 'redirect_to', rawurlencode( get_permalink() ), $custom_login_url )
 	: wp_login_url( get_permalink() );
@@ -159,7 +159,7 @@ echo wp_kses(
 				data-voting-method="<?php echo esc_attr( $attributes['anonymousVotingMethod'] ?? 'localStorage' ); ?>"
 				data-require-login="<?php echo $require_login ? '1' : '0'; ?>"
 				<?php if ( $user_not_logged_in ) : ?>
-				data-login-url="<?php echo esc_attr( $login_url ); ?>"
+				data-login-url="<?php echo esc_url( $login_url, [ 'http', 'https' ] ); ?>"
 				data-login-message="<?php echo esc_attr( $attributes['requireLoginMessage'] ?? '' ); ?>"
 				<?php endif; ?>>
 				<?php

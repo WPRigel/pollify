@@ -3,7 +3,9 @@
  * Plugin Name: Pollify
  * Plugin URI: https://wprigel.com/pollify/
  * Description: Pollify is the ultimate poll creator and survey maker plugin for WordPress, 100% powered by the Gutenberg editor. No short code required, no capping on vote counts. Enjoy the freedom & boost user engagement.
- * Version: 1.0.15
+ * Version: 1.0.16
+ * Requires at least: 6.2
+ * Requires PHP: 8.0
  * Author: wprigel
  * Author URI: http://wprigel.com/
  * License: GPL2
@@ -49,7 +51,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Define some constant for getting path and urls and version of the plugin.
-define( 'POLLIFY_VERSION', '1.0.15' );
+define( 'POLLIFY_VERSION', '1.0.16' );
 define( 'POLLIFY_PATH', untrailingslashit( plugin_dir_path( __FILE__ ) ) );
 define( 'POLLIFY_ASSET_PATH', untrailingslashit( POLLIFY_PATH . '/assets' ) );
 define( 'POLLIFY_ASSET_BUILD_PATH', untrailingslashit( POLLIFY_PATH . '/assets/build' ) );
@@ -87,6 +89,18 @@ function autoload(): bool {
  * not loaded.
  */
 if ( ! autoload() ) {
+	add_action(
+		'admin_notices',
+		function () {
+			if ( current_user_can( 'activate_plugins' ) ) {
+				printf(
+					'<div class="notice notice-error"><p>%s</p></div>',
+					esc_html__( 'Pollify cannot start because some of its files are missing. Please install the plugin again.', 'poll-creator' )
+				);
+			}
+		}
+	);
+
 	return;
 }
 

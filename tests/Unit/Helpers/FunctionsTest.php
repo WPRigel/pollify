@@ -238,6 +238,7 @@ class FunctionsTest extends AbstractTestCase {
 	}
 
 	public function test_poll_results_page_nav_returns_nav_array_for_valid_poll(): void {
+		Functions\when( 'current_user_can' )->justReturn( true );
 		Functions\when( 'sanitize_text_field' )->justReturn( '' );
 		Functions\when( 'add_query_arg' )->alias(
 			fn( $args, $url = '' ) => $url . '?' . http_build_query( (array) $args )
@@ -278,6 +279,7 @@ class FunctionsTest extends AbstractTestCase {
 	}
 
 	public function test_display_ip_renders_ip_and_remove_action_for_valid_ip(): void {
+		Functions\when( 'current_user_can' )->justReturn( true );
 		Functions\when( 'sanitize_text_field' )->returnArg();
 		Functions\when( 'add_query_arg' )->alias(
 			fn( $args, $url = '' ) => $url . '?' . http_build_query( (array) $args )
@@ -302,5 +304,101 @@ class FunctionsTest extends AbstractTestCase {
 
 		$this->assertStringContainsString( '203.0.113.5', $output );
 		$this->assertStringContainsString( 'pollify-remove-ip', $output );
+	}
+
+	public function test_ip_is_hidden_from_users_without_access(): void {
+		Functions\when( 'current_user_can' )->justReturn( false );
+		Functions\when( 'apply_filters' )->returnArg( 2 );
+		Functions\when( 'esc_html' )->returnArg();
+
+		ob_start();
+		pollify_display_ip_with_actions( '203.0.113.5', $this->make_poll( '10' ) );
+		$output = ob_get_clean();
+
+		$this->assertStringNotContainsString( '203.0.113.5', $output );
+		$this->assertStringContainsString( 'Hidden', $output );
+	}
+
+	public function test_only_blank_options_are_empty(): void {
+		foreach ( [ '0', 0, 'Yes', '<strong>0</strong>' ] as $text ) {
+			$this->assertTrue( pollify_is_filled_option( [ 'option' => $text ] ) );
+		}
+
+		foreach ( [ [], [ 'option' => '' ], [ 'option' => '  ' ], [ 'option' => null ], [ 'option' => [ 'a' ] ], 'text', null ] as $option ) {
+			$this->assertFalse( pollify_is_filled_option( $option ) );
+		}
+	}
+
+	// -----------------------------------------------------------------------
+	// Poll permissions
+	// -----------------------------------------------------------------------
+
+	private function make_poll( mixed $reference ): object {
+		return new class( $reference ) {
+			public function __construct( private mixed $reference ) {}
+
+			public function get_data(): array {
+				return [ 'reference' => $this->reference ];
+			}
+
+			public function get_client_id(): string {
+				return 'poll-123';
+			}
+		};
+	}
+
+	/**
+	 * User 1 can edit everything. User 2 can only edit post 20. Post 10 is by user 1, post 20 by user 2.
+	 */
+	private function stub_users( int $current_user ): void {
+		$can = function ( $user_id, $cap, $post_id = 0 ) {
+			return 1 === $user_id || ( 2 === $user_id && ( 'edit_posts' === $cap || ( 'edit_post' === $cap && 20 === $post_id ) ) );
+		};
+
+		Functions\when( 'get_current_user_id' )->justReturn( $current_user );
+		Functions\when( 'user_can' )->alias( $can );
+		Functions\when( 'current_user_can' )->alias( fn( $cap, $post_id = 0 ) => $can( $current_user, $cap, $post_id ) );
+		Functions\when( 'get_post' )->alias( fn( $id ) => in_array( $id, [ 10, 20, 30 ], true ) ? (object) [ 'ID' => $id ] : null );
+		Functions\when( 'get_post_field' )->alias( fn( $field, $id ) => (string) ( [ 10 => 1, 20 => 2, 30 => 2 ][ $id ] ?? '' ) );
+		Functions\when( 'apply_filters' )->returnArg( 2 );
+	}
+
+	public function test_only_users_who_can_edit_the_post_can_manage_its_poll(): void {
+		$this->stub_users( 2 );
+
+		$this->assertFalse( pollify_user_can_manage_poll( $this->make_poll( '10' ) ) );
+		$this->assertTrue( pollify_user_can_manage_poll( $this->make_poll( '20' ) ) );
+		$this->assertTrue( pollify_user_can_manage_poll( $this->make_poll( '10' ), 1 ) );
+		$this->assertFalse( pollify_user_can_manage_poll( $this->make_poll( '20' ), 0 ) );
+	}
+
+	public function test_poll_without_existing_post_needs_edit_others_posts(): void {
+		foreach ( [ null, '', '0', 'widget', '999' ] as $reference ) {
+			$this->stub_users( 2 );
+			$this->assertFalse( pollify_user_can_manage_poll( $this->make_poll( $reference ) ) );
+
+			$this->stub_users( 1 );
+			$this->assertTrue( pollify_user_can_manage_poll( $this->make_poll( $reference ) ) );
+		}
+	}
+
+	public function test_post_author_can_view_but_not_manage_after_losing_edit_access(): void {
+		$this->stub_users( 2 );
+		$poll = $this->make_poll( '30' );
+
+		$this->assertFalse( pollify_user_can_manage_poll( $poll ) );
+		$this->assertTrue( pollify_user_can_view_poll( $poll ) );
+		$this->assertFalse( pollify_user_can_view_poll( $this->make_poll( '10' ) ) );
+	}
+
+	public function test_poll_cannot_be_taken_over_when_an_editor_saves_the_post_of_another_author(): void {
+		// Post 20 is written by user 2, who has no access to the poll in post 10.
+		foreach ( [ 0, 1, 2 ] as $current_user ) {
+			$this->stub_users( $current_user );
+			$this->assertFalse( pollify_can_move_poll_to_post( $this->make_poll( '10' ), 20 ) );
+		}
+
+		$this->stub_users( 1 );
+		$this->assertTrue( pollify_can_move_poll_to_post( $this->make_poll( '20' ), 10 ) );
 	}
 }

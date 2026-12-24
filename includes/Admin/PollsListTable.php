@@ -84,7 +84,7 @@ class PollsListTable extends \WP_List_Table {
 			case 'created_at':
 				return $item->get_created_at();
 			default:
-				return $item[ $column_name ];
+				return esc_html( $item->get_data()[ $column_name ] ?? '' );
 		}
 	}
 
@@ -137,8 +137,8 @@ class PollsListTable extends \WP_List_Table {
 		$confirm_text       = __( 'Are you sure you want to reset the results? If you do reset, the results are not achievable again.', 'poll-creator' );
 		$confirm_trash_text = __( 'Are you sure you want to move this poll to trash? It will also removed the poll block from the editor and you will not be able to roll it back anymore.', 'poll-creator' );
 
-		$nonce       = wp_create_nonce( 'pollify_reset_results' );
-		$trash_nonce = wp_create_nonce( 'pollify_trash_poll' );
+		$nonce       = wp_create_nonce( 'pollify_reset_results_' . $item->get_client_id() );
+		$trash_nonce = wp_create_nonce( 'pollify_trash_poll_' . $item->get_client_id() );
 
 		// Different actions for trash vs normal polls.
 		if ( 'trash' === $item->get_status() ) {
@@ -191,16 +191,20 @@ class PollsListTable extends \WP_List_Table {
 					esc_url(
 						add_query_arg(
 							[
-								'page'         => $page,
-								'action'       => 'trash_poll',
-								'poll_id'      => $item->get_client_id(),
-								'reference_id' => $item->get_reference(),
-								'_nonce'       => $trash_nonce,
+								'page'    => $page,
+								'action'  => 'trash_poll',
+								'poll_id' => $item->get_client_id(),
+								'_nonce'  => $trash_nonce,
 							]
 						)
 					)
 				),
 			);
+		}
+
+		// Users who can only see the results get no other actions.
+		if ( ! pollify_user_can_manage_poll( $item ) ) {
+			$actions = array_intersect_key( $actions, [ 'view' => true ] );
 		}
 
 		// Wrap the title with view result link.
@@ -240,7 +244,7 @@ class PollsListTable extends \WP_List_Table {
 			$icon_html = sprintf( '<span class="dashicons dashicons-%s"></span>', esc_attr( $icon ) );
 		}
 
-		return sprintf( '<span tooltip="%s" flow="right">%s</span>', ucfirst( $item->get_type() ?? '' ), $icon_html );
+		return sprintf( '<span tooltip="%s" flow="right">%s</span>', esc_attr( ucfirst( $item->get_type() ) ), $icon_html );
 	}
 
 	/**
@@ -251,26 +255,30 @@ class PollsListTable extends \WP_List_Table {
 	 * @return string
 	 */
 	public function column_reference( $item ) {
-		if ( is_numeric( $item->get_reference() ) ) {
-			$id = $item->get_reference();
+		$reference = $item->get_reference();
 
-			if ( ! empty( $id ) ) {
-				$post_title = get_the_title( $item->get_reference() );
-
-				$actions = array(
-					'edit' => sprintf( '<a href="%s" targe="_blank">' . __( 'Edit', 'poll-creator' ) . '</a>', get_edit_post_link( $id ) ),
-					'view' => sprintf( '<a href="%s" targe="_blank">' . __( 'View frontend', 'poll-creator' ) . '</a>', get_permalink( $id ) ),
-				);
-
-				// Wrap the title with view result link.
-				$title     = sprintf( '<a href="%s">%s</a>', get_edit_post_link( $id ), $post_title );
-				$reference = sprintf( '<strong>%1$s</strong> %2$s', $title, $this->row_actions( $actions ) );
-			}
-		} else {
-			$reference = esc_html( $item->get_reference() );
+		if ( ! is_numeric( $reference ) ) {
+			return esc_html( $reference );
 		}
 
-		return $reference;
+		$id = pollify_get_poll_post_id( $item );
+
+		if ( ! $id ) {
+			return '&mdash;';
+		}
+
+		$actions   = [];
+		$title     = wp_kses_post( get_the_title( $id ) );
+		$edit_link = get_edit_post_link( $id );
+
+		if ( $edit_link ) {
+			$title           = sprintf( '<a href="%s">%s</a>', esc_url( $edit_link ), $title );
+			$actions['edit'] = sprintf( '<a href="%s" target="_blank">%s</a>', esc_url( $edit_link ), esc_html__( 'Edit', 'poll-creator' ) );
+		}
+
+		$actions['view'] = sprintf( '<a href="%s" target="_blank">%s</a>', esc_url( (string) get_permalink( $id ) ), esc_html__( 'View frontend', 'poll-creator' ) );
+
+		return sprintf( '<strong>%1$s</strong> %2$s', $title, $this->row_actions( $actions ) );
 	}
 
 	/**
@@ -373,10 +381,17 @@ class PollsListTable extends \WP_List_Table {
 		// Get counts for each status, filtered to the same type as the list.
 		global $wpdb;
 
+		// Match the list, which only shows own polls to users who cannot edit others' posts.
+		$author_id  = $this->get_author_filter();
+		$author_sql = $author_id
+			? $wpdb->prepare( ' AND reference IN ( SELECT ID FROM %i WHERE post_author = %d )', $wpdb->posts, $author_id )
+			: '';
+
 		if ( ! empty( $current_type ) && 'all' !== $current_type ) {
 			$counts = $wpdb->get_results(
 				$wpdb->prepare(
-					'SELECT status, COUNT(*) as count FROM %i WHERE type = %s GROUP BY status',
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					"SELECT status, COUNT(*) as count FROM %i WHERE type = %s{$author_sql} GROUP BY status",
 					$wpdb->prefix . 'pollify_poll',
 					$current_type
 				),
@@ -389,7 +404,7 @@ class PollsListTable extends \WP_List_Table {
 			// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 			$counts = $wpdb->get_results(
 				$wpdb->prepare(
-					"SELECT status, COUNT(*) as count FROM %i WHERE type IN ($placeholders) GROUP BY status",
+					"SELECT status, COUNT(*) as count FROM %i WHERE type IN ($placeholders){$author_sql} GROUP BY status",
 					$wpdb->prefix . 'pollify_poll',
 					...$registered_types
 				),
@@ -489,6 +504,7 @@ class PollsListTable extends \WP_List_Table {
 		$args = [
 			'per_page' => $this->per_page,
 			'page'     => $this->get_pagenum(),
+			'author'   => $this->get_author_filter(),
 		];
 
 		// Set type from extra nav filter; default to registered types so count matches display.
@@ -537,6 +553,15 @@ class PollsListTable extends \WP_List_Table {
 
 		// Set the final items for dispalying.
 		$this->items = $this->table_data;
+	}
+
+	/**
+	 * Get the author the list is limited to.
+	 *
+	 * @return int User ID, or 0 when the user can see all polls.
+	 */
+	private function get_author_filter(): int {
+		return current_user_can( 'edit_others_posts' ) ? 0 : get_current_user_id();
 	}
 
 	/**
