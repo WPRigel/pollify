@@ -49,6 +49,66 @@ class Menu {
 
 		// Load feedback poll overview template.
 		add_action( 'pollify_load_feedback_overview_template', [ $this, 'load_feedback_overview_template' ] );
+
+		// Footer texts on pollify pages. WordPress adds its version on the right at priority 10.
+		add_filter( 'admin_footer_text', [ $this, 'footer_rating_text' ] );
+		add_filter( 'update_footer', [ $this, 'footer_thanks_text' ], 11 );
+	}
+
+	/**
+	 * Check if the current page is the pollify page or one of its sub pages.
+	 *
+	 * @return bool
+	 */
+	private function is_pollify_screen(): bool {
+		$screen = get_current_screen();
+
+		return is_object( $screen ) && 'pollify' === $screen->parent_base;
+	}
+
+	/**
+	 * Ask for a rating on the left side of the admin footer.
+	 *
+	 * @param string $text Footer text.
+	 *
+	 * @return string
+	 */
+	public function footer_rating_text( $text ) {
+		if ( ! $this->is_pollify_screen() ) {
+			return $text;
+		}
+
+		$link = sprintf(
+			'<a href="%1$s" target="_blank" rel="noopener noreferrer" aria-label="%2$s" style="color:#b26200;text-decoration:none;">&#9733;&#9733;&#9733;&#9733;&#9733;</a>',
+			esc_url( 'https://wordpress.org/support/plugin/poll-creator/reviews/?filter=5#new-post' ),
+			esc_attr__( 'five star (opens in a new tab)', 'poll-creator' )
+		);
+
+		return '<span id="footer-thankyou">' . sprintf(
+			/* translators: 1: Plugin name, 2: Link with five stars */
+			esc_html__( 'If you like %1$s, please give us a %2$s rating.', 'poll-creator' ),
+			'<strong>Pollify</strong>',
+			$link
+		) . '</span>';
+	}
+
+	/**
+	 * Thank the user on the right side of the admin footer.
+	 *
+	 * @param string $text Footer text.
+	 *
+	 * @return string
+	 */
+	public function footer_thanks_text( $text ) {
+		if ( ! $this->is_pollify_screen() ) {
+			return $text;
+		}
+
+		return sprintf(
+			/* translators: %s: Link to the wpRigel website */
+			esc_html__( 'Thanks for choosing %s', 'poll-creator' ),
+			sprintf( '<a href="%s" target="_blank" rel="noopener noreferrer">wpRigel</a>', esc_url( 'https://wprigel.com/' ) )
+		);
 	}
 
 	/**
