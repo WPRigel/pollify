@@ -4,7 +4,7 @@ Tags: poll plugin, poll, poll maker, vote, survey
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.0.15
+Stable tag: 1.0.16
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -208,6 +208,14 @@ Sure, there is! Check out our [official documentation](https://wprigel.com/docs/
 
 == Changelog ==
 
+v1.0.16 -> December 24, 2026
+--------------------------------------------
+- [Security] Several security improvements for voting, poll management and the admin screens. Please update as soon as possible.
+- [Fix] Moving a poll to another post no longer sends it to trash
+- [Fix] Visitors behind Cloudflare no longer share one vote limit
+- [Tweak] Authors and Contributors now only see their own polls, and voter IP addresses are only visible to Editors and Administrators
+- [Tweak] The Cloudflare visitor IP is only used when the request really comes through Cloudflare. Sites with a custom proxy setup can use the `pollify_trust_proxy_headers` filter
+
 v1.0.15 -> December 15, 2026
 --------------------------------------------
 - [Compatibility] Tested with WordPress 7.2.
@@ -338,6 +346,9 @@ v1.0.0 -> June 29, 2024
 
 
 == Upgrade Notice ==
+
+= 1.0.16 =
+Security release. Please update as soon as possible.
 
 = 1.0.13 =
 Refactoring and bug fixes. No database changes required.
