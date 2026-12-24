@@ -262,11 +262,22 @@ class PollsController extends WP_REST_Controller {
 		$polls = FeedbackManager::get_instance()->all( $params );
 
 		foreach ( $polls as $poll ) {
-			$item   = $this->prepare_item_for_response( $poll, $request );
+			$poll_data = $poll->get_data();
+
+			// Options are not loaded for lists. Leave them out instead of showing an empty list.
+			unset( $poll_data['options'] );
+
+			$item   = $this->prepare_item_for_response( $poll_data, $request );
 			$data[] = $this->prepare_response_for_collection( $item );
 		}
 
-		return rest_ensure_response( $data );
+		$total    = (int) FeedbackManager::get_instance()->all( array_merge( $params, [ 'count' => true ] ) );
+		$response = rest_ensure_response( $data );
+
+		$response->header( 'X-WP-Total', (string) $total );
+		$response->header( 'X-WP-TotalPages', (string) (int) ceil( $total / max( 1, (int) $params['per_page'] ) ) );
+
+		return $response;
 	}
 
 	/**
@@ -315,6 +326,13 @@ class PollsController extends WP_REST_Controller {
 	public function update_item( $request ) {
 		// Get rest parameters.
 		$params = $request->get_params();
+		$stored = FeedbackManager::get_instance()->get( $params['client_id'] );
+
+		// Fields that are not sent keep their stored value.
+		if ( ! is_wp_error( $stored ) ) {
+			$fields = [ 'title', 'description', 'type', 'status', 'reference', 'options', 'settings' ];
+			$params = array_merge( array_intersect_key( $stored->get_data(), array_flip( $fields ) ), $params );
+		}
 
 		$poll = FeedbackManager::get_instance()->save( $params );
 
@@ -433,6 +451,42 @@ class PollsController extends WP_REST_Controller {
 	}
 
 	/**
+	 * Get the query params for the list of polls.
+	 *
+	 * @return array
+	 */
+	public function get_collection_params() {
+		$params = parent::get_collection_params();
+
+		unset( $params['context'] );
+
+		$params['orderby'] = [
+			'description' => __( 'Sort the list by this field.', 'poll-creator' ),
+			'type'        => 'string',
+			'enum'        => [ 'id', 'title', 'type', 'status', 'created_at', 'updated_at' ],
+			'default'     => 'id',
+		];
+		$params['order']   = [
+			'description' => __( 'Sort direction.', 'poll-creator' ),
+			'type'        => 'string',
+			'enum'        => [ 'ASC', 'DESC', 'asc', 'desc' ],
+			'default'     => 'DESC',
+		];
+		$params['status']  = [
+			'description' => __( 'Only show polls with this status. "all" shows everything except trash.', 'poll-creator' ),
+			'type'        => 'string',
+			'enum'        => [ 'all', 'publish', 'draft', 'schedule', 'trash' ],
+			'default'     => 'publish',
+		];
+		$params['type']    = [
+			'description' => __( 'Only show polls of this type.', 'poll-creator' ),
+			'type'        => 'string',
+		];
+
+		return $params;
+	}
+
+	/**
 	 * Item schema
 	 *
 	 * @since 1.0.0
@@ -442,63 +496,92 @@ class PollsController extends WP_REST_Controller {
 	public function get_item_schema() {
 		$schema = [
 			'$schema'    => 'http://json-schema.org/draft-04/schema#',
-			'title'      => 'Poll',
-			'type'       => 'array',
+			'title'      => 'poll',
+			'type'       => 'object',
 			'properties' => [
-				'id'           => [
+				'id'          => [
 					'description' => __( 'Unique identifier for the object.', 'poll-creator' ),
 					'type'        => 'integer',
 					'context'     => [ 'view' ],
 					'readonly'    => true,
 				],
-				'title'        => [
+				'client_id'   => [
+					'required'    => true,
+					'description' => __( 'Client ID (UUID) for the poll.', 'poll-creator' ),
+					'type'        => 'string',
+					'pattern'     => '^[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){4}[a-fA-F0-9]{8}$',
+					'context'     => [ 'view', 'edit' ],
+				],
+				'title'       => [
 					'description' => __( 'Poll title', 'poll-creator' ),
 					'type'        => 'string',
 					'context'     => [ 'view', 'edit' ],
-					'readonly'    => true,
 				],
-				'description'  => [
-					'required'    => false,
+				'description' => [
 					'description' => __( 'Poll description', 'poll-creator' ),
 					'type'        => 'string',
 					'context'     => [ 'view', 'edit' ],
 				],
-				'type'         => [
-					'required'    => true,
-					'description' => __( 'The poll type. It can be normal poll, quize or NPS', 'poll-creator' ),
+				'type'        => [
+					'description' => __( 'The poll type.', 'poll-creator' ),
 					'type'        => 'string',
 					'context'     => [ 'view', 'edit' ],
 					'default'     => 'poll',
 				],
-				'status'       => [
-					'required'    => true,
+				'status'      => [
 					'description' => __( 'Poll status', 'poll-creator' ),
 					'type'        => 'string',
-					'enum'        => [ 'draft', 'publish', 'trash', 'delete' ],
+					'enum'        => [ 'draft', 'publish', 'schedule', 'trash' ],
 					'context'     => [ 'view', 'edit' ],
 					'default'     => 'publish',
 				],
-				'reference'    => [
-					'required'    => false,
-					'description' => __( 'From where the poll was created', 'poll-creator' ),
-					'type'        => 'string',
+				'reference'   => [
+					'description' => __( 'ID of the post that holds the poll.', 'poll-creator' ),
+					'type'        => [ 'string', 'integer' ],
 					'context'     => [ 'view', 'edit' ],
 				],
-				'options'      => [
-					'required'    => false,
+				'options'     => [
 					'description' => __( 'Poll options', 'poll-creator' ),
 					'type'        => 'array',
+					'items'       => [
+						'type'       => 'object',
+						'properties' => [
+							'option_id' => [
+								'type'     => 'string',
+								'required' => true,
+							],
+							'type'      => [
+								'type'     => 'string',
+								'required' => true,
+							],
+							'option'    => [
+								'type'     => [ 'string', 'number' ],
+								'required' => true,
+							],
+						],
+					],
 					'context'     => [ 'view', 'edit' ],
 				],
-				'created_date' => [
-					'description' => __( "The date the withdraw request has beed created in the site's timezone.", 'poll-creator' ),
-					'type'        => 'date-time',
+				'settings'    => [
+					'description' => __( 'Poll settings', 'poll-creator' ),
+					'type'        => [ 'object', 'null' ],
+					'context'     => [ 'view', 'edit' ],
+				],
+				'response'    => [
+					'description' => __( 'Number of saved votes. Only set in lists.', 'poll-creator' ),
+					'type'        => 'integer',
+					'context'     => [ 'view' ],
+					'readonly'    => true,
+				],
+				'created_at'  => [
+					'description' => __( "The date the poll was created, in the site's timezone.", 'poll-creator' ),
+					'type'        => 'string',
 					'context'     => [ 'view', 'edit' ],
 					'readonly'    => true,
 				],
-				'updated_date' => [
-					'description' => __( "The date the withdraw request has beed updated in the site's timezone.", 'poll-creator' ),
-					'type'        => 'date-time',
+				'updated_at'  => [
+					'description' => __( "The date the poll was last updated, in the site's timezone.", 'poll-creator' ),
+					'type'        => 'string',
 					'context'     => [ 'view', 'edit' ],
 					'readonly'    => true,
 				],

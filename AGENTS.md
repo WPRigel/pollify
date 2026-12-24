@@ -34,7 +34,7 @@ feat: short description (#N)
 
 ## Coding Rules
 
-- PHP minimum 8.0, WordPress minimum 6.0
+- PHP minimum 8.0, WordPress minimum 6.2
 - Block-only approach — no shortcodes
 - Pro extensibility via `pollify_map_feedback_classes` filter — do not break it
 - Do not modify `vendor/` or `node_modules/`

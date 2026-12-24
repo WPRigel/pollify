@@ -128,13 +128,13 @@ class VotesListTable extends \WP_List_Table {
 	 * @return string
 	 */
 	public function column_name( $item ) {
-		$user_id = $item['user_id'] ?? 0;
+		$user_id = (int) ( $item['user_id'] ?? 0 );
+		$user    = $user_id ? get_user_by( 'ID', $user_id ) : false;
+		$name    = $user_id ? esc_html__( 'Deleted user', 'poll-creator' ) : esc_html__( 'Guest', 'poll-creator' );
 
-		if ( $user_id ) {
-			$user = get_user_by( 'ID', $user_id );
+		if ( $user ) {
+			$name = esc_html( $user->display_name );
 		}
-
-		$name = ! empty( $user ) ? esc_html( $user->display_name ) : esc_html__( 'Guest', 'poll-creator' );
 
 		// Build row actions including delete.
 		$actions = [];
