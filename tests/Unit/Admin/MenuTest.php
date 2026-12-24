@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace wpRigel\Pollify\Tests\Unit\Admin;
 
+use Brain\Monkey\Functions;
 use wpRigel\Pollify\Admin\Menu;
 use wpRigel\Pollify\Tests\Unit\AbstractTestCase;
 
@@ -47,5 +48,28 @@ class MenuTest extends AbstractTestCase {
 
 		$this->assertSame( [ $group ], ( new Menu() )->pollify_filter_blocks_recursive( [ $group ], 'missing', $changed ) );
 		$this->assertFalse( $changed );
+	}
+
+	private function stub_screen( ?string $parent_base ): void {
+		Functions\when( 'get_current_screen' )->justReturn( null === $parent_base ? null : (object) [ 'parent_base' => $parent_base ] );
+		Functions\when( 'esc_url' )->returnArg();
+	}
+
+	public function test_footer_texts_are_shown_on_pollify_pages(): void {
+		$this->stub_screen( 'pollify' );
+		$menu = new Menu();
+
+		$this->assertStringContainsString( 'https://wordpress.org/support/plugin/poll-creator/reviews/', $menu->footer_rating_text( 'WP' ) );
+		$this->assertStringContainsString( 'https://wprigel.com/', $menu->footer_thanks_text( 'Version' ) );
+	}
+
+	public function test_footer_texts_stay_the_same_on_other_pages(): void {
+		foreach ( [ 'edit', 'index', null ] as $parent_base ) {
+			$this->stub_screen( $parent_base );
+			$menu = new Menu();
+
+			$this->assertSame( 'WP', $menu->footer_rating_text( 'WP' ) );
+			$this->assertSame( 'Version', $menu->footer_thanks_text( 'Version' ) );
+		}
 	}
 }
