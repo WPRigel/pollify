@@ -220,7 +220,7 @@ v1.0.16 -> December 24, 2026
 - [Fix] An answer with the text "0" is saved and shown
 - [Fix] Guest votes no longer show the name of another user in Recent votes
 - [Fix] REST API: the list of polls works, and updating one field keeps the rest of the poll
-- [Fix] Admin styles are refreshed after a plugin update
+- [Fix] Admin styles are refreshed after a plugin update. Props [Jordi Morillo](https://github.com/jordimorillo)
 - [Tweak] Authors and Contributors now only see their own polls, and voter IP addresses are only visible to Editors and Administrators
 - [Tweak] The Cloudflare visitor IP is only used when the request really comes through Cloudflare. Sites with a custom proxy setup can use the `pollify_trust_proxy_headers` filter
 - [Tweak] Added a rating link and a wpRigel link to the footer of the Pollify admin pages
