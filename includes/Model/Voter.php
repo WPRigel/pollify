@@ -19,6 +19,38 @@ use wpRigel\Pollify\Votes;
 class Voter {
 
 	/**
+	 * Networks used by Cloudflare to reach origin servers.
+	 *
+	 * @see https://www.cloudflare.com/ips/
+	 *
+	 * @var string[]
+	 */
+	private const CLOUDFLARE_RANGES = [
+		'173.245.48.0/20',
+		'103.21.244.0/22',
+		'103.22.200.0/22',
+		'103.31.4.0/22',
+		'141.101.64.0/18',
+		'108.162.192.0/18',
+		'190.93.240.0/20',
+		'188.114.96.0/20',
+		'197.234.240.0/22',
+		'198.41.128.0/17',
+		'162.158.0.0/15',
+		'104.16.0.0/13',
+		'104.24.0.0/14',
+		'172.64.0.0/13',
+		'131.0.72.0/22',
+		'2400:cb00::/32',
+		'2606:4700::/32',
+		'2803:f800::/32',
+		'2405:b500::/32',
+		'2405:8100::/32',
+		'2a06:98c0::/29',
+		'2c0f:f248::/32',
+	];
+
+	/**
 	 * Voter data.
 	 *
 	 * @var array
@@ -89,18 +121,99 @@ class Voter {
 	}
 
 	/**
+	 * Check if an IP address is inside a network.
+	 *
+	 * @param string $ip    IPv4 or IPv6 address.
+	 * @param string $range Network in CIDR format, for example 10.0.0.0/8.
+	 *
+	 * @return bool
+	 */
+	private function is_ip_in_range( string $ip, string $range ): bool {
+		if ( ! filter_var( $ip, FILTER_VALIDATE_IP ) || 1 !== substr_count( $range, '/' ) ) {
+			return false;
+		}
+
+		list( $network, $bits ) = explode( '/', $range );
+
+		if ( ! filter_var( $network, FILTER_VALIDATE_IP ) || ! ctype_digit( $bits ) ) {
+			return false;
+		}
+
+		$ip      = inet_pton( $ip );
+		$network = inet_pton( $network );
+		$bits    = (int) $bits;
+
+		// Different lengths mean IPv4 against IPv6.
+		if ( strlen( $ip ) !== strlen( $network ) || $bits > strlen( $ip ) * 8 ) {
+			return false;
+		}
+
+		$bytes = intdiv( $bits, 8 );
+		$rest  = $bits % 8;
+
+		if ( substr( $ip, 0, $bytes ) !== substr( $network, 0, $bytes ) ) {
+			return false;
+		}
+
+		if ( 0 === $rest ) {
+			return true;
+		}
+
+		$mask = ( 0xff << ( 8 - $rest ) ) & 0xff;
+
+		return ( ord( $ip[ $bytes ] ) & $mask ) === ( ord( $network[ $bytes ] ) & $mask );
+	}
+
+	/**
+	 * Check if the request reached this server through Cloudflare.
+	 *
+	 * Any client can send a CF-Connecting-IP header, so the header alone proves
+	 * nothing. The connection itself has to come from a Cloudflare network.
+	 *
+	 * @return bool
+	 */
+	private function is_cloudflare_request(): bool {
+		$peer = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+
+		// A proxy on the private network (load balancer, Varnish) can sit between
+		// Cloudflare and PHP. It adds the address it saw to the end of this header.
+		if ( $this->is_local_ip( $peer ) && isset( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) {
+			$hops = explode( ',', sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) );
+			$peer = trim( end( $hops ) );
+		}
+
+		/**
+		 * Filter the networks that are trusted to send the CF-Connecting-IP header.
+		 *
+		 * @param string[] $ranges Networks in CIDR format.
+		 */
+		$ranges = (array) apply_filters( 'pollify_cloudflare_ip_ranges', self::CLOUDFLARE_RANGES );
+
+		foreach ( $ranges as $range ) {
+			if ( $this->is_ip_in_range( $peer, (string) $range ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Get user IP.
 	 *
 	 * @return string
 	 */
 	public function get_user_ip(): string {
-		$ip = '';
+		$ip            = '';
+		$trust_headers = (bool) apply_filters( 'pollify_trust_proxy_headers', false );
 
-		// Cloudflare: CF-Connecting-IP is injected by Cloudflare on every proxied request
-		// and stripped from end-user requests, so its presence reliably indicates CF.
-		if ( isset( $_SERVER['HTTP_CF_CONNECTING_IP'] ) && filter_var( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ), FILTER_VALIDATE_IP ) ) {
+		if (
+			isset( $_SERVER['HTTP_CF_CONNECTING_IP'] )
+			&& filter_var( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ), FILTER_VALIDATE_IP )
+			&& ( $trust_headers || $this->is_cloudflare_request() )
+		) {
 			$ip = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) );
-		} elseif ( apply_filters( 'pollify_trust_proxy_headers', false ) ) {
+		} elseif ( $trust_headers ) {
 			// Other trusted reverse proxies (opt-in via filter).
 			if ( isset( $_SERVER['HTTP_CLIENT_IP'] ) && filter_var( wp_unslash( $_SERVER['HTTP_CLIENT_IP'] ), FILTER_VALIDATE_IP ) ) {
 				$ip = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CLIENT_IP'] ) );

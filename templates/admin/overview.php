@@ -264,7 +264,9 @@ $updated_message = pollify_filter_input( INPUT_GET, 'updated', POLLIFY_FILTER_SA
 											<?php endif; ?>
 											<span class="user-ip">
 												<?php
-												if ( ! empty( $recent_vote['user_ip'] ) ) {
+												if ( ! pollify_user_can_view_voter_ips() ) {
+													esc_html_e( 'Hidden', 'poll-creator' );
+												} elseif ( ! empty( $recent_vote['user_ip'] ) ) {
 													echo esc_html( $recent_vote['user_ip'] );
 												} else {
 													echo wp_kses_post( '<span title="' . esc_attr__( 'No IP address collected (anonymous voting enabled)', 'poll-creator' ) . '">' . esc_html__( 'N/A', 'poll-creator' ) . '</span>' );

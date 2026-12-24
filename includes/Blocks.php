@@ -30,7 +30,10 @@ class Blocks {
 		add_action( 'block_categories_all', [ $this, 'register_block_category' ] );
 		add_action( 'init', [ $this, 'register_block_styles' ] );
 		add_action( 'save_post', [ $this, 'save_polls' ], 10, 2 );
-		add_action( 'save_post', [ $this, 'delete_unused_blocks' ], 10, 2 );
+
+		// Runs before the same cleanup in Pro, which does not check if the poll moved to another post.
+		add_action( 'save_post', [ $this, 'delete_unused_blocks' ], 9, 2 );
+		add_filter( 'render_block_data', [ $this, 'sanitize_login_url' ] );
 
 		// Add localize script for nonces.
 		add_action( 'wp_enqueue_scripts', [ $this, 'localize_script' ] );
@@ -65,6 +68,29 @@ class Blocks {
 				),
 			)
 		);
+	}
+
+	/**
+	 * Only allow web addresses as custom login URL.
+	 *
+	 * The URL is used as a link target in the browser, so other protocols such as
+	 * `javascript:` must never reach the page. This also covers the Pro blocks.
+	 *
+	 * @param array $parsed_block Block that is about to be rendered.
+	 *
+	 * @return array
+	 */
+	public function sanitize_login_url( $parsed_block ) {
+		if (
+			0 === strpos( (string) ( $parsed_block['blockName'] ?? '' ), 'pollify/' )
+			&& isset( $parsed_block['attrs']['requireLoginUrl'] )
+		) {
+			$url = $parsed_block['attrs']['requireLoginUrl'];
+
+			$parsed_block['attrs']['requireLoginUrl'] = is_string( $url ) ? esc_url_raw( $url, [ 'http', 'https' ] ) : '';
+		}
+
+		return $parsed_block;
 	}
 
 	/**
@@ -190,7 +216,14 @@ class Blocks {
 
 		if ( ! empty( $saved_poll_ids ) ) {
 			foreach ( $saved_poll_ids as $saved_poll_id ) {
-				if ( ! in_array( $saved_poll_id, $poll_ids, true ) ) {
+				if ( in_array( $saved_poll_id, $poll_ids, true ) ) {
+					continue;
+				}
+
+				// Another post can hold this poll. Only trash polls that belong to this post.
+				$saved_poll = FeedbackManager::get_instance()->get( $saved_poll_id );
+
+				if ( ! is_wp_error( $saved_poll ) && pollify_get_poll_post_id( $saved_poll ) === (int) $post_id ) {
 					FeedbackManager::get_instance()->trash( $saved_poll_id );
 				}
 			}

@@ -54,17 +54,13 @@ class PollsController extends WP_REST_Controller {
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => [ $this, 'get_items' ],
 					'args'                => $this->get_collection_params(),
-					'permission_callback' => function () {
-						return current_user_can( 'edit_posts' );
-					},
+					'permission_callback' => [ $this, 'can_list_polls' ],
 				],
 				[
 					'methods'             => WP_REST_Server::CREATABLE,
 					'callback'            => [ $this, 'create_item' ],
 					'args'                => $this->get_endpoint_args_for_item_schema( WP_REST_Server::CREATABLE ),
-					'permission_callback' => function () {
-						return current_user_can( 'edit_posts' );
-					},
+					'permission_callback' => [ $this, 'can_create_poll' ],
 				],
 			]
 		);
@@ -82,24 +78,18 @@ class PollsController extends WP_REST_Controller {
 				[
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => [ $this, 'get_item' ],
-					'permission_callback' => function () {
-						return current_user_can( 'edit_posts' );
-					},
+					'permission_callback' => [ $this, 'can_view_poll' ],
 				],
 				[
 					'methods'             => WP_REST_Server::EDITABLE,
 					'callback'            => [ $this, 'update_item' ],
 					'args'                => $this->get_endpoint_args_for_item_schema( WP_REST_Server::EDITABLE ),
-					'permission_callback' => function () {
-						return current_user_can( 'edit_posts' );
-					},
+					'permission_callback' => [ $this, 'can_update_poll' ],
 				],
 				[
 					'methods'             => WP_REST_Server::DELETABLE,
 					'callback'            => [ $this, 'delete_item' ],
-					'permission_callback' => function () {
-						return current_user_can( 'edit_posts' );
-					},
+					'permission_callback' => [ $this, 'can_manage_poll' ],
 				],
 			]
 		);
@@ -117,9 +107,7 @@ class PollsController extends WP_REST_Controller {
 				[
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => [ $this, 'get_poll_stats' ],
-					'permission_callback' => function () {
-						return current_user_can( 'edit_posts' );
-					},
+					'permission_callback' => [ $this, 'can_view_poll' ],
 				],
 			]
 		);
@@ -137,12 +125,126 @@ class PollsController extends WP_REST_Controller {
 				[
 					'methods'             => WP_REST_Server::DELETABLE,
 					'callback'            => [ $this, 'permanent_delete' ],
-					'permission_callback' => function () {
-						return current_user_can( 'edit_posts' );
-					},
+					'permission_callback' => [ $this, 'can_manage_poll' ],
 				],
 			]
 		);
+	}
+
+	/**
+	 * Get the poll a request is about.
+	 *
+	 * @param WP_REST_Request $request Full details about the request.
+	 *
+	 * @return object Poll object or WP_Error.
+	 */
+	private function get_requested_poll( $request ) {
+		$client_id = $request->get_param( 'client_id' );
+
+		if ( ! is_string( $client_id ) || '' === $client_id ) {
+			return new WP_Error( 'invalid-client-id', __( 'Client id is not valid', 'poll-creator' ), [ 'status' => 400 ] );
+		}
+
+		return FeedbackManager::get_instance()->get( $client_id );
+	}
+
+	/**
+	 * Check if the current user can list all polls.
+	 *
+	 * @return bool
+	 */
+	public function can_list_polls(): bool {
+		return current_user_can( 'edit_others_posts' );
+	}
+
+	/**
+	 * Check if the current user can read the requested poll.
+	 *
+	 * @param WP_REST_Request $request Full details about the request.
+	 *
+	 * @return bool|WP_Error
+	 */
+	public function can_view_poll( $request ): bool|WP_Error {
+		$poll = $this->get_requested_poll( $request );
+
+		if ( is_wp_error( $poll ) ) {
+			return 'invalid-client-id' === $poll->get_error_code() ? $poll : current_user_can( 'edit_others_posts' );
+		}
+
+		return pollify_user_can_view_poll( $poll );
+	}
+
+	/**
+	 * Check if the current user can change or delete the requested poll.
+	 *
+	 * @param WP_REST_Request $request Full details about the request.
+	 *
+	 * @return bool|WP_Error
+	 */
+	public function can_manage_poll( $request ): bool|WP_Error {
+		$poll = $this->get_requested_poll( $request );
+
+		if ( is_wp_error( $poll ) ) {
+			return 'invalid-client-id' === $poll->get_error_code() ? $poll : current_user_can( 'edit_others_posts' );
+		}
+
+		return pollify_user_can_manage_poll( $poll );
+	}
+
+	/**
+	 * Check if the current user can create the requested poll.
+	 *
+	 * Saving works by client ID, so a create request can also reach an existing poll.
+	 *
+	 * @param WP_REST_Request $request Full details about the request.
+	 *
+	 * @return bool|WP_Error
+	 */
+	public function can_create_poll( $request ): bool|WP_Error {
+		if ( ! $this->can_use_reference( $request ) ) {
+			return false;
+		}
+
+		$poll = $this->get_requested_poll( $request );
+
+		if ( ! is_wp_error( $poll ) ) {
+			return pollify_user_can_manage_poll( $poll );
+		}
+
+		if ( 'invalid-client-id' === $poll->get_error_code() ) {
+			return $poll;
+		}
+
+		// Without a post, only users who can edit the posts of others can manage the poll later.
+		return is_numeric( $request->get_param( 'reference' ) ) || current_user_can( 'edit_others_posts' );
+	}
+
+	/**
+	 * Check if the current user can update the requested poll.
+	 *
+	 * @param WP_REST_Request $request Full details about the request.
+	 *
+	 * @return bool|WP_Error
+	 */
+	public function can_update_poll( $request ): bool|WP_Error {
+		return $this->can_create_poll( $request );
+	}
+
+	/**
+	 * Check if the current user can edit the post set as source of the poll.
+	 *
+	 * @param WP_REST_Request $request Full details about the request.
+	 *
+	 * @return bool
+	 */
+	private function can_use_reference( $request ): bool {
+		$reference = $request->get_param( 'reference' );
+
+		if ( ! is_numeric( $reference ) ) {
+			return current_user_can( 'edit_posts' );
+		}
+
+		return current_user_can( 'edit_post', (int) $reference );
 	}
 
 	/**
