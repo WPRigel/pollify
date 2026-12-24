@@ -319,6 +319,16 @@ class FunctionsTest extends AbstractTestCase {
 		$this->assertStringContainsString( 'Hidden', $output );
 	}
 
+	public function test_only_blank_options_are_empty(): void {
+		foreach ( [ '0', 0, 'Yes', '<strong>0</strong>' ] as $text ) {
+			$this->assertTrue( pollify_is_filled_option( [ 'option' => $text ] ) );
+		}
+
+		foreach ( [ [], [ 'option' => '' ], [ 'option' => '  ' ], [ 'option' => null ], [ 'option' => [ 'a' ] ], 'text', null ] as $option ) {
+			$this->assertFalse( pollify_is_filled_option( $option ) );
+		}
+	}
+
 	// -----------------------------------------------------------------------
 	// Poll permissions
 	// -----------------------------------------------------------------------

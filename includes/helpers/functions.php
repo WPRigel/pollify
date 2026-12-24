@@ -44,6 +44,20 @@ if ( ! function_exists( 'pollify_load_template' ) ) {
 
 
 /**
+ * Check if a poll option has a text. "0" is a valid answer.
+ *
+ * @param mixed $option Poll option.
+ *
+ * @return bool
+ */
+function pollify_is_filled_option( $option ): bool {
+	return is_array( $option )
+		&& isset( $option['option'] )
+		&& is_scalar( $option['option'] )
+		&& '' !== trim( (string) $option['option'] );
+}
+
+/**
  * Get the ID of the post that holds a poll.
  *
  * @param object $poll Poll object.

@@ -255,26 +255,30 @@ class PollsListTable extends \WP_List_Table {
 	 * @return string
 	 */
 	public function column_reference( $item ) {
-		if ( is_numeric( $item->get_reference() ) ) {
-			$id = $item->get_reference();
+		$reference = $item->get_reference();
 
-			if ( ! empty( $id ) ) {
-				$post_title = get_the_title( $item->get_reference() );
-
-				$actions = array(
-					'edit' => sprintf( '<a href="%s" targe="_blank">' . __( 'Edit', 'poll-creator' ) . '</a>', esc_url( (string) get_edit_post_link( $id ) ) ),
-					'view' => sprintf( '<a href="%s" targe="_blank">' . __( 'View frontend', 'poll-creator' ) . '</a>', esc_url( (string) get_permalink( $id ) ) ),
-				);
-
-				// Wrap the title with view result link.
-				$title     = sprintf( '<a href="%s">%s</a>', esc_url( (string) get_edit_post_link( $id ) ), wp_kses_post( $post_title ) );
-				$reference = sprintf( '<strong>%1$s</strong> %2$s', $title, $this->row_actions( $actions ) );
-			}
-		} else {
-			$reference = esc_html( $item->get_reference() );
+		if ( ! is_numeric( $reference ) ) {
+			return esc_html( $reference );
 		}
 
-		return $reference;
+		$id = pollify_get_poll_post_id( $item );
+
+		if ( ! $id ) {
+			return '&mdash;';
+		}
+
+		$actions   = [];
+		$title     = wp_kses_post( get_the_title( $id ) );
+		$edit_link = get_edit_post_link( $id );
+
+		if ( $edit_link ) {
+			$title           = sprintf( '<a href="%s">%s</a>', esc_url( $edit_link ), $title );
+			$actions['edit'] = sprintf( '<a href="%s" target="_blank">%s</a>', esc_url( $edit_link ), esc_html__( 'Edit', 'poll-creator' ) );
+		}
+
+		$actions['view'] = sprintf( '<a href="%s" target="_blank">%s</a>', esc_url( (string) get_permalink( $id ) ), esc_html__( 'View frontend', 'poll-creator' ) );
+
+		return sprintf( '<strong>%1$s</strong> %2$s', $title, $this->row_actions( $actions ) );
 	}
 
 	/**

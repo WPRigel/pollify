@@ -196,11 +196,13 @@ class FeedbackManager {
 			]
 		);
 
-		// Checking title, type and status is empty or not. If empty return WP_Error.
-		foreach ( $args as $key => $value ) {
-			$skip_fields = [ 'id', 'title', 'description', 'client_id', 'reference', 'options', 'settings' ];
+		if ( is_array( $args['settings'] ) ) {
+			$args['settings'] = $args['settings'] ? wp_json_encode( $args['settings'] ) : null;
+		}
 
-			if ( empty( $value ) && ! in_array( $key, $skip_fields, true ) ) {
+		// The type and status cannot be empty.
+		foreach ( [ 'type', 'status' ] as $key ) {
+			if ( empty( $args[ $key ] ) ) {
 				return new WP_Error(
 					'empty-data',
 					wp_sprintf(
@@ -235,9 +237,7 @@ class FeedbackManager {
 				},
 				(array) ( $args['options'] ?? [] )
 			),
-			function ( $option ) {
-				return ! empty( $option['option'] );
-			}
+			'pollify_is_filled_option'
 		);
 
 		foreach ( $args['options'] ?? [] as $option ) {

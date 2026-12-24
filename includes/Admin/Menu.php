@@ -411,7 +411,8 @@ class Menu {
 		return wp_update_post(
 			[
 				'ID'           => $post_id,
-				'post_content' => serialize_blocks( $blocks ),
+				// WordPress removes one level of slashes on save.
+				'post_content' => wp_slash( serialize_blocks( $blocks ) ),
 			],
 			true
 		);
@@ -442,7 +443,27 @@ class Menu {
 
 			// Recursively check inner blocks.
 			if ( ! empty( $block['innerBlocks'] ) ) {
-				$block['innerBlocks'] = $this->pollify_filter_blocks_recursive( $block['innerBlocks'], $poll_client_id, $changed );
+				$inner_blocks  = [];
+				$inner_content = [];
+				$index         = 0;
+
+				// Every null in innerContent is the place of one inner block, so both lists have to change together.
+				foreach ( $block['innerContent'] as $chunk ) {
+					if ( null !== $chunk ) {
+						$inner_content[] = $chunk;
+						continue;
+					}
+
+					$kept = $this->pollify_filter_blocks_recursive( [ $block['innerBlocks'][ $index++ ] ], $poll_client_id, $changed );
+
+					if ( $kept ) {
+						$inner_blocks[]  = $kept[0];
+						$inner_content[] = null;
+					}
+				}
+
+				$block['innerBlocks']  = $inner_blocks;
+				$block['innerContent'] = $inner_content;
 			}
 
 			$filtered[] = $block;

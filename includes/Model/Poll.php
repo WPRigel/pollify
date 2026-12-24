@@ -52,11 +52,14 @@ class Poll extends Feedback {
 		// Reset all user related params before sending via REST.
 		unset( $vote['user_id'], $vote['user_ip'], $vote['user_location'], $vote['user_agent'] );
 
-		// Set vote return data.
+		// Set vote return data. Only send the settings the frontend needs.
 		$data = [
 			'success'  => true,
 			'data'     => $vote,
-			'settings' => $settings,
+			'settings' => array_intersect_key(
+				$settings,
+				array_flip( [ 'confirmationMessageType', 'confirmationMessage', 'viewResultconfirmationMessage' ] )
+			),
 		];
 
 		// Check if the settings is view-result then set the result data.

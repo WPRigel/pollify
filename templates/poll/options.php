@@ -22,9 +22,7 @@ $attributes = ! empty( $attributes ) ? $attributes : [];
 // Filter poll options from attribute which value is empty.
 $poll_options = array_filter(
 	$attributes['options'],
-	function ( $option ) {
-		return ! empty( $option['option'] );
-	}
+	'pollify_is_filled_option'
 );
 
 if ( ! empty( $poll_options ) ) : ?>

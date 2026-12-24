@@ -75,7 +75,7 @@ abstract class Feedback {
 	 * @return string
 	 */
 	public function get_client_id(): string {
-		return $this->data['client_id'];
+		return (string) $this->data['client_id'];
 	}
 
 	/**
@@ -84,7 +84,7 @@ abstract class Feedback {
 	 * @return string
 	 */
 	public function get_title(): string {
-		return $this->data['title'];
+		return (string) $this->data['title'];
 	}
 
 	/**
@@ -93,7 +93,7 @@ abstract class Feedback {
 	 * @return string
 	 */
 	public function get_description(): string {
-		return $this->data['description'];
+		return (string) $this->data['description'];
 	}
 
 	/**
@@ -102,7 +102,7 @@ abstract class Feedback {
 	 * @return string
 	 */
 	public function get_type(): string {
-		return $this->data['type'];
+		return (string) $this->data['type'];
 	}
 
 	/**
@@ -111,7 +111,7 @@ abstract class Feedback {
 	 * @return string
 	 */
 	public function get_status(): string {
-		return $this->data['status'];
+		return (string) $this->data['status'];
 	}
 
 	/**
@@ -120,7 +120,7 @@ abstract class Feedback {
 	 * @return string
 	 */
 	public function get_reference(): string {
-		return $this->data['reference'];
+		return (string) $this->data['reference'];
 	}
 
 	/**
@@ -129,7 +129,7 @@ abstract class Feedback {
 	 * @return array
 	 */
 	public function get_options(): array {
-		return $this->data['options'];
+		return (array) $this->data['options'];
 	}
 
 	/**
@@ -138,7 +138,7 @@ abstract class Feedback {
 	 * @return string
 	 */
 	public function get_created_at(): string {
-		return $this->data['created_at'];
+		return (string) $this->data['created_at'];
 	}
 
 	/**

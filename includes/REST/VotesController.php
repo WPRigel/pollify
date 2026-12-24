@@ -209,18 +209,46 @@ class VotesController extends WP_REST_Controller {
 	/**
 	 * Enforce per-IP rate limiting on vote submissions.
 	 *
-	 * Allows up to 30 attempts per IP per minute. Uses the same visitor IP as the
-	 * vote itself, which only reads proxy headers when they can be trusted.
+	 * Allows up to 30 attempts per IP per minute, in a fixed time window. Uses the same
+	 * visitor IP as the vote itself, which only reads proxy headers when they can be trusted.
 	 *
 	 * @return bool|WP_Error True if allowed, WP_Error with 429 status if limited.
 	 */
 	private function check_rate_limit(): bool|WP_Error {
-		$ip  = ( new Voter() )->get_user_ip();
-		$key = 'pollify_rl_' . hash( 'sha256', $ip . get_site_url() );
+		$ip = ( new Voter() )->get_user_ip();
 
-		$attempts = (int) get_transient( $key );
+		/**
+		 * Filter how many votes one IP address can send in one time window. 0 turns the limit off.
+		 *
+		 * Raise this when many people vote from one network, for example in a school or at an event.
+		 *
+		 * @param int    $limit Maximum number of attempts. Default 30.
+		 * @param string $ip    Visitor IP address.
+		 */
+		$limit = (int) apply_filters( 'pollify_vote_rate_limit', 30, $ip );
 
-		if ( $attempts >= 30 ) {
+		if ( $limit <= 0 ) {
+			return true;
+		}
+
+		/**
+		 * Filter the length of the rate limit time window.
+		 *
+		 * @param int $window Length in seconds. Default 60.
+		 */
+		$window = max( 1, (int) apply_filters( 'pollify_vote_rate_limit_window', MINUTE_IN_SECONDS ) );
+		$key    = 'pollify_rl_' . hash( 'sha256', $ip . get_site_url() );
+		$now    = time();
+		$state  = get_transient( $key );
+
+		if ( ! is_array( $state ) || ! isset( $state['count'], $state['reset'] ) || $state['reset'] <= $now ) {
+			$state = [
+				'count' => 0,
+				'reset' => $now + $window,
+			];
+		}
+
+		if ( $state['count'] >= $limit ) {
 			return new WP_Error(
 				'rate_limited',
 				__( 'Too many requests. Please try again later.', 'poll-creator' ),
@@ -228,7 +256,9 @@ class VotesController extends WP_REST_Controller {
 			);
 		}
 
-		set_transient( $key, $attempts + 1, MINUTE_IN_SECONDS );
+		// Keep the end of the window, so steady voting does not extend the limit.
+		++$state['count'];
+		set_transient( $key, $state, $state['reset'] - $now );
 
 		return true;
 	}
@@ -236,15 +266,15 @@ class VotesController extends WP_REST_Controller {
 	/**
 	 * Item schema
 	 *
-	 * @since DOKAN_LITE
+	 * @since 1.0.0
 	 *
 	 * @return array
 	 */
 	public function get_item_schema() {
 		$schema = [
 			'$schema'    => 'http://json-schema.org/draft-04/schema#',
-			'title'      => 'Vote',
-			'type'       => 'array',
+			'title'      => 'vote',
+			'type'       => 'object',
 			'properties' => [
 				'id'          => [
 					'description' => __( 'Unique identifier for the object.', 'poll-creator' ),
@@ -258,6 +288,11 @@ class VotesController extends WP_REST_Controller {
 					'type'        => 'array',
 					'items'       => [ 'type' => 'string' ],
 					'context'     => [ 'view', 'edit' ],
+				],
+				'nonce'       => [
+					'required'    => true,
+					'description' => __( 'Vote nonce', 'poll-creator' ),
+					'type'        => 'string',
 				],
 				'with_result' => [
 					'description' => __( 'Return with result or not', 'poll-creator' ),

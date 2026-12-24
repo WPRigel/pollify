@@ -54,14 +54,14 @@ class Votes {
 
 		// Check if poll_id and option_id empty or not.
 		if ( empty( $args['client_id'] ) || empty( $args['option_ids'] ) ) {
-			return new WP_Error( 'empty_poll_id_or_option_id', __( 'Poll ID or Option ID is empty.', 'poll-creator' ) );
+			return new WP_Error( 'empty_poll_id_or_option_id', __( 'Poll ID or Option ID is empty.', 'poll-creator' ), [ 'status' => 400 ] );
 		}
 
 		$poll = FeedbackManager::get_instance()->get( $args['client_id'] );
 
 		// Checking if poll exist or not.
 		if ( ! $poll || is_wp_error( $poll ) ) {
-			return new WP_Error( 'poll_not_exist', __( 'Invalid poll data.', 'poll-creator' ) );
+			return new WP_Error( 'poll_not_exist', __( 'Invalid poll data.', 'poll-creator' ), [ 'status' => 404 ] );
 		}
 
 		// Each option counts once per vote, no matter how often it is sent.
@@ -75,7 +75,7 @@ class Votes {
 
 		// Checking if valid poll option or not.
 		if ( empty( $args['option_ids'] ) || ! $poll->is_valid_poll_option( $args['option_ids'] ) ) {
-			return new WP_Error( 'invalid_poll_option', __( 'Invalid poll option.', 'poll-creator' ) );
+			return new WP_Error( 'invalid_poll_option', __( 'Invalid poll option.', 'poll-creator' ), [ 'status' => 400 ] );
 		}
 
 		// Get user data from Voter class.
@@ -136,7 +136,7 @@ class Votes {
 
 			if ( ! $inserted ) {
 				$wpdb->query( 'ROLLBACK' );
-				return new WP_Error( 'vote_not_inserted', __( 'Sorry vote not accepted.', 'poll-creator' ) );
+				return new WP_Error( 'vote_not_inserted', __( 'Sorry vote not accepted.', 'poll-creator' ), [ 'status' => 500 ] );
 			}
 
 			$inserted_ids[] = $wpdb->insert_id;

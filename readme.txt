@@ -1,7 +1,7 @@
 === Pollify - Feedback Polls, Anonymous Polls, Up/down Voting, NPS Surveys, Export data ===
 Contributors: sabbir1991, wprigel
 Tags: poll plugin, poll, poll maker, vote, survey
-Requires at least: 6.0
+Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.0
 Stable tag: 1.0.16
@@ -213,8 +213,17 @@ v1.0.16 -> December 24, 2026
 - [Security] Several security improvements for voting, poll management and the admin screens. Please update as soon as possible.
 - [Fix] Moving a poll to another post no longer sends it to trash
 - [Fix] Visitors behind Cloudflare no longer share one vote limit
+- [Fix] Moving a poll to trash no longer changes other content in the same post
+- [Fix] The Polls list no longer stops when a poll has no source post
+- [Fix] Guests can vote on pages that were cached for more than a day
+- [Fix] Steady voting from one network no longer extends the vote limit. The limit can be changed with the `pollify_vote_rate_limit` filter
+- [Fix] An answer with the text "0" is saved and shown
+- [Fix] Guest votes no longer show the name of another user in Recent votes
+- [Fix] REST API: the list of polls works, and updating one field keeps the rest of the poll
+- [Fix] Admin styles are refreshed after a plugin update
 - [Tweak] Authors and Contributors now only see their own polls, and voter IP addresses are only visible to Editors and Administrators
 - [Tweak] The Cloudflare visitor IP is only used when the request really comes through Cloudflare. Sites with a custom proxy setup can use the `pollify_trust_proxy_headers` filter
+- [Compatibility] WordPress 6.2 is now the minimum version
 
 v1.0.15 -> December 15, 2026
 --------------------------------------------

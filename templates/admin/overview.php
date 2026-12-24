@@ -247,13 +247,13 @@ $updated_message = pollify_filter_input( INPUT_GET, 'updated', POLLIFY_FILTER_SA
 								<li>
 									<div class="vote-info">
 										<?php
-										$user_id = $recent_vote['user_id'] ?? 0;
-										if ( $user_id ) {
-											$user = get_user_by( 'ID', $user_id );
-										}
+										$user_id = (int) ( $recent_vote['user_id'] ?? 0 );
+										$user    = $user_id ? get_user_by( 'ID', $user_id ) : false;
 										?>
 										<?php if ( ! empty( $user ) ) : ?>
 											<div class="user-name"><?php echo esc_html( $user->display_name ); ?></div>
+										<?php elseif ( $user_id ) : ?>
+											<div class="user-name"><?php esc_html_e( 'Deleted user', 'poll-creator' ); ?></div>
 										<?php else : ?>
 											<div class="user-name"><?php esc_html_e( 'Guest', 'poll-creator' ); ?></div>
 										<?php endif; ?>
