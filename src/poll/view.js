@@ -81,6 +81,22 @@ const Poll = {
 		return sanitize( html, { USE_PROFILES: { html: true } } );
 	},
 
+	/**
+	 * Check that a link target is a normal web address.
+	 *
+	 * @param {string} url The URL to check.
+	 * @return {boolean} True for http and https URLs, false for anything else.
+	 */
+	isWebUrl( url ) {
+		try {
+			return [ 'http:', 'https:' ].includes(
+				new URL( url, window.location.href ).protocol
+			);
+		} catch {
+			return false;
+		}
+	},
+
 	showLoginPopup( loginUrl, message ) {
 		document.querySelector( '.pollify-login-popup' )?.remove();
 
@@ -125,12 +141,13 @@ const Poll = {
 		const p = document.createElement( 'p' );
 		p.style.margin = '0';
 		p.textContent = message || 'Please log in to vote';
-		p.append( ' ' );
 
-		const link = document.createElement( 'a' );
-		link.href = loginUrl;
-		link.textContent = 'Login';
-		p.appendChild( link );
+		if ( Poll.isWebUrl( loginUrl ) ) {
+			const link = document.createElement( 'a' );
+			link.href = loginUrl;
+			link.textContent = 'Login';
+			p.append( ' ', link );
+		}
 
 		inner.appendChild( closeBtn );
 		inner.appendChild( p );

@@ -209,6 +209,28 @@ abstract class Feedback {
 	}
 
 	/**
+	 * Get how many different options one voter can pick in a single vote.
+	 *
+	 * Only multiple choice polls accept more than one. Polls without stored
+	 * settings have an unknown type, so they are only limited by their options.
+	 *
+	 * @return int
+	 */
+	public function get_max_options_per_vote(): int {
+		$settings = $this->get_settings();
+		$total    = max( 1, count( $this->get_options() ) );
+		$max      = empty( $settings ) || 'multi-check' === ( $settings['optionType'] ?? '' ) ? $total : 1;
+
+		/**
+		 * Filter how many different options one voter can pick in a single vote.
+		 *
+		 * @param int      $max  Maximum number of options.
+		 * @param Feedback $poll Poll object.
+		 */
+		return max( 1, (int) apply_filters( 'pollify_max_options_per_vote', $max, $this ) );
+	}
+
+	/**
 	 * Check if poll is closed or not.
 	 *
 	 * @return bool

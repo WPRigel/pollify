@@ -64,8 +64,17 @@ class Votes {
 			return new WP_Error( 'poll_not_exist', __( 'Invalid poll data.', 'poll-creator' ) );
 		}
 
+		// Each option counts once per vote, no matter how often it is sent.
+		$args['option_ids'] = is_array( $args['option_ids'] )
+			? array_values( array_unique( array_filter( $args['option_ids'], 'is_string' ) ) )
+			: [];
+
+		if ( count( $args['option_ids'] ) > $poll->get_max_options_per_vote() ) {
+			return new WP_Error( 'too_many_options', __( 'You have selected too many options.', 'poll-creator' ), [ 'status' => 400 ] );
+		}
+
 		// Checking if valid poll option or not.
-		if ( ! is_array( $args['option_ids'] ) || ! $poll->is_valid_poll_option( (array) $args['option_ids'] ) ) {
+		if ( empty( $args['option_ids'] ) || ! $poll->is_valid_poll_option( $args['option_ids'] ) ) {
 			return new WP_Error( 'invalid_poll_option', __( 'Invalid poll option.', 'poll-creator' ) );
 		}
 
@@ -177,6 +186,15 @@ class Votes {
 		// Create some where condition regarding status, type, search etc.
 		$where = $wpdb->prepare( 'WHERE 1=%d', 1 );
 
+		// Only read option text from this poll. Option IDs are chosen by the block,
+		// so another poll can hold the same ID with a different text.
+		$options_join = $wpdb->prepare(
+			'LEFT JOIN %i o ON v.option_id = o.option_id AND o.poll_id = ( SELECT p.id FROM %i p WHERE p.client_id = %s ORDER BY p.id ASC LIMIT 1 )',
+			$wpdb->prefix . 'pollify_poll_options',
+			$wpdb->prefix . 'pollify_poll',
+			sanitize_text_field( $args['client_id'] )
+		);
+
 		// Check if client_id is empty or not.
 		if ( ! empty( $args['client_id'] ) ) {
 			$where .= $wpdb->prepare( ' AND v.client_id = %s', sanitize_text_field( $args['client_id'] ) );
@@ -227,7 +245,7 @@ class Votes {
 				$votes = $wpdb->get_var(
 					$wpdb->prepare(
 						// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-						"SELECT COUNT(v.id) FROM %i v LEFT JOIN {$wpdb->prefix}pollify_poll_options o ON v.option_id = o.option_id {$join_sql} {$where}",
+						"SELECT COUNT(v.id) FROM %i v {$options_join} {$join_sql} {$where}",
 						$wpdb->prefix . $this->table_name
 					)
 				);
@@ -247,12 +265,19 @@ class Votes {
 			$votes = $wpdb->get_results(
 				$wpdb->prepare(
 					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-					"SELECT {$select_var} FROM {$wpdb->prefix}{$this->table_name} v LEFT JOIN {$wpdb->prefix}pollify_poll_options o ON v.option_id = o.option_id {$join_sql} {$where} ORDER BY {$order_by} LIMIT %d OFFSET %d",
+					"SELECT {$select_var} FROM {$wpdb->prefix}{$this->table_name} v {$options_join} {$join_sql} {$where} ORDER BY {$order_by} LIMIT %d OFFSET %d",
 					$args['per_page'],
 					$offset
 				),
 				ARRAY_A
 			);
+
+			// Option text saved by older versions was not cleaned, so clean it on read too.
+			foreach ( (array) $votes as $key => $vote ) {
+				if ( isset( $vote['option'] ) && false !== strpos( $vote['option'], '<' ) ) {
+					$votes[ $key ]['option'] = wp_kses_post( $vote['option'] );
+				}
+			}
 
 			wp_cache_set( $cache_key, $votes, 'pollify_vote_cache', 30 * MINUTE_IN_SECONDS );
 		}
@@ -552,6 +577,21 @@ class Votes {
 		}
 
 		return (bool) $deleted;
+	}
+
+	/**
+	 * Get the client ID of the poll a vote belongs to.
+	 *
+	 * @param int $id Vote row ID.
+	 *
+	 * @return string Empty string when the vote does not exist.
+	 */
+	public function get_vote_client_id( int $id ): string {
+		global $wpdb;
+
+		return (string) $wpdb->get_var(
+			$wpdb->prepare( 'SELECT client_id FROM %i WHERE id = %d', $wpdb->prefix . $this->table_name, $id )
+		);
 	}
 
 	/**

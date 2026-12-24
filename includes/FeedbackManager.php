@@ -82,6 +82,11 @@ class FeedbackManager {
 			$where .= $wpdb->prepare( " AND type IN ($placeholders)", ...$registered_types );
 		}
 
+		// If author is set then only return polls inside posts of that author.
+		if ( ! empty( $args['author'] ) ) {
+			$where .= $wpdb->prepare( ' AND poll.reference IN ( SELECT ID FROM %i WHERE post_author = %d )', $wpdb->posts, $args['author'] );
+		}
+
 		// If search is set then add where condition for search.
 		if ( ! empty( $args['search'] ) ) {
 			$where .= $wpdb->prepare( ' AND poll.title LIKE %s', '%' . $wpdb->esc_like( $args['search'] ) . '%' );
@@ -214,8 +219,22 @@ class FeedbackManager {
 		// - type: text|image.
 		// - option: Text|Image object(id/url).
 
+		// This text is printed as HTML on the frontend and in the admin. Clean it here,
+		// so every way to save a poll (blocks, REST API, Pro) is covered.
+		$args['title']       = wp_kses_post( is_scalar( $args['title'] ) ? (string) $args['title'] : '' );
+		$args['description'] = wp_kses_post( is_scalar( $args['description'] ) ? (string) $args['description'] : '' );
+
 		$args['options'] = array_filter(
-			$args['options'] ?? [],
+			array_map(
+				function ( $option ) {
+					if ( is_array( $option ) && isset( $option['option'] ) ) {
+						$option['option'] = is_scalar( $option['option'] ) ? wp_kses_post( (string) $option['option'] ) : '';
+					}
+
+					return $option;
+				},
+				(array) ( $args['options'] ?? [] )
+			),
 			function ( $option ) {
 				return ! empty( $option['option'] );
 			}
@@ -239,6 +258,21 @@ class FeedbackManager {
 
 		// Get poll data using client_id.
 		$poll = $this->get( $args['client_id'] );
+
+		// A poll that belongs to another post can only be moved by users who have access to it.
+		if (
+			! is_wp_error( $poll )
+			&& is_numeric( $args['reference'] )
+			&& pollify_get_poll_post_id( $poll ) !== (int) $args['reference']
+			&& ! pollify_can_move_poll_to_post( $poll, (int) $args['reference'] )
+		) {
+			return new WP_Error( 'poll-not-allowed', __( 'You are not allowed to change this poll.', 'poll-creator' ), [ 'status' => 403 ] );
+		}
+
+		// The poll exists, but its type is not registered (for example when Pro is not active).
+		if ( is_wp_error( $poll ) && 'not-found' !== $poll->get_error_code() ) {
+			return $poll;
+		}
 
 		// Check if client_id is avilable and valid uuid using regex or not.
 		if ( ! is_wp_error( $poll ) ) {
@@ -381,6 +415,10 @@ class FeedbackManager {
 
 		if ( is_wp_error( $poll ) ) {
 			return $poll;
+		}
+
+		if ( is_user_logged_in() && ! pollify_user_can_manage_poll( $poll ) ) {
+			return new WP_Error( 'poll-not-allowed', __( 'You are not allowed to change this poll.', 'poll-creator' ), [ 'status' => 403 ] );
 		}
 
 		// Update status to trash.
@@ -549,8 +587,9 @@ class FeedbackManager {
 			// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 			$wpdb->query(
 				$wpdb->prepare(
-					"DELETE FROM %i WHERE option_id IN ($placeholders)",
+					"DELETE FROM %i WHERE poll_id = %d AND option_id IN ($placeholders)",
 					$wpdb->prefix . 'pollify_poll_options',
+					$poll_id,
 					...$deleted_options
 				)
 			);
@@ -607,9 +646,12 @@ class FeedbackManager {
 						'type'   => $option['type'],
 						'option' => $option['option'],
 					],
-					[ 'option_id' => $option['option_id'] ],
+					[
+						'poll_id'   => $poll_id,
+						'option_id' => $option['option_id'],
+					],
 					[ '%s', '%s' ],
-					[ '%s' ]
+					[ '%d', '%s' ]
 				);
 			}
 		}

@@ -209,14 +209,13 @@ class VotesController extends WP_REST_Controller {
 	/**
 	 * Enforce per-IP rate limiting on vote submissions.
 	 *
-	 * Allows up to 30 attempts per IP per minute. Uses REMOTE_ADDR (the actual
-	 * connecting IP) so callers cannot bypass the limit via spoofed headers.
+	 * Allows up to 30 attempts per IP per minute. Uses the same visitor IP as the
+	 * vote itself, which only reads proxy headers when they can be trusted.
 	 *
 	 * @return bool|WP_Error True if allowed, WP_Error with 429 status if limited.
 	 */
 	private function check_rate_limit(): bool|WP_Error {
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-		$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
+		$ip  = ( new Voter() )->get_user_ip();
 		$key = 'pollify_rl_' . hash( 'sha256', $ip . get_site_url() );
 
 		$attempts = (int) get_transient( $key );
@@ -257,6 +256,7 @@ class VotesController extends WP_REST_Controller {
 					'required'    => true,
 					'description' => __( 'Option IDs', 'poll-creator' ),
 					'type'        => 'array',
+					'items'       => [ 'type' => 'string' ],
 					'context'     => [ 'view', 'edit' ],
 				],
 				'with_result' => [

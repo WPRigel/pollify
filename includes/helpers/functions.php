@@ -44,6 +44,112 @@ if ( ! function_exists( 'pollify_load_template' ) ) {
 
 
 /**
+ * Get the ID of the post that holds a poll.
+ *
+ * @param object $poll Poll object.
+ *
+ * @return int Post ID, or 0 when the poll has no existing source post.
+ */
+function pollify_get_poll_post_id( $poll ): int {
+	$reference = $poll->get_data()['reference'] ?? '';
+
+	if ( ! is_numeric( $reference ) || (int) $reference <= 0 ) {
+		return 0;
+	}
+
+	return get_post( (int) $reference ) ? (int) $reference : 0;
+}
+
+/**
+ * Check if a user can change, reset or delete a poll.
+ *
+ * A poll belongs to the post that holds it, so the user needs the right to edit
+ * that post. Polls without a source post need the right to edit others' posts.
+ *
+ * @param object   $poll    Poll object.
+ * @param int|null $user_id User ID. Default current user.
+ *
+ * @return bool
+ */
+function pollify_user_can_manage_poll( $poll, $user_id = null ): bool {
+	$user_id = null === $user_id ? get_current_user_id() : (int) $user_id;
+	$post_id = pollify_get_poll_post_id( $poll );
+	$allowed = $post_id > 0
+		? user_can( $user_id, 'edit_post', $post_id )
+		: user_can( $user_id, 'edit_others_posts' );
+
+	/**
+	 * Filter if a user can change, reset or delete a poll.
+	 *
+	 * @param bool   $allowed Whether the user can manage the poll.
+	 * @param object $poll    Poll object.
+	 * @param int    $user_id User ID.
+	 */
+	return (bool) apply_filters( 'pollify_user_can_manage_poll', $allowed, $poll, $user_id );
+}
+
+/**
+ * Check if the current user can see the results of a poll in the admin.
+ *
+ * Post authors can always see the results of their own polls, even when they
+ * cannot edit the post anymore (a Contributor after the post is published).
+ *
+ * @param object $poll Poll object.
+ *
+ * @return bool
+ */
+function pollify_user_can_view_poll( $poll ): bool {
+	if ( pollify_user_can_manage_poll( $poll ) ) {
+		return true;
+	}
+
+	$post_id = pollify_get_poll_post_id( $poll );
+
+	return $post_id > 0
+		&& current_user_can( 'edit_posts' )
+		&& (int) get_post_field( 'post_author', $post_id ) === get_current_user_id();
+}
+
+/**
+ * Check if a poll can move from its current post to another one.
+ *
+ * The author of the new post needs access to the poll as well. Otherwise a poll
+ * could be taken over when an editor publishes a post written by someone else.
+ *
+ * @param object $poll    Poll object.
+ * @param int    $post_id Post that wants to hold the poll.
+ *
+ * @return bool
+ */
+function pollify_can_move_poll_to_post( $poll, int $post_id ): bool {
+	$user_ids = array_unique(
+		array_filter( [ get_current_user_id(), (int) get_post_field( 'post_author', $post_id ) ] )
+	);
+
+	foreach ( $user_ids as $user_id ) {
+		if ( ! pollify_user_can_manage_poll( $poll, $user_id ) ) {
+			return false;
+		}
+	}
+
+	return ! empty( $user_ids );
+}
+
+/**
+ * Check if the current user can see the IP addresses of voters.
+ *
+ * @return bool
+ */
+function pollify_user_can_view_voter_ips(): bool {
+	/**
+	 * Filter if the current user can see the IP addresses of voters.
+	 *
+	 * @param bool $allowed Whether the user can see IP addresses.
+	 */
+	return (bool) apply_filters( 'pollify_user_can_view_voter_ips', current_user_can( 'edit_others_posts' ) );
+}
+
+/**
  * This method is an improved version of PHP's filter_input() for
  * sanitizing input data from various sources.
  *
@@ -412,6 +518,10 @@ function pollify_poll_results_page_nav( $poll = null ) {
 		],
 	];
 
+	if ( ! pollify_user_can_view_voter_ips() ) {
+		unset( $nav['ip-details'] );
+	}
+
 	return apply_filters( 'pollify_poll_results_page_nav', $nav, $poll );
 }
 
@@ -492,6 +602,11 @@ function pollify_display_ip_with_actions( $ip, $poll ) {
 		return;
 	}
 
+	if ( ! pollify_user_can_view_voter_ips() ) {
+		echo '<span>' . esc_html__( 'Hidden', 'poll-creator' ) . '</span>';
+		return;
+	}
+
 	$tab = pollify_filter_input( INPUT_GET, 'tab', POLLIFY_FILTER_SANITIZE_STRING ) ?: '';
 
 	$remove_url = wp_nonce_url(
@@ -513,7 +628,7 @@ function pollify_display_ip_with_actions( $ip, $poll ) {
 				),
 			]
 		),
-		'pollify_remove_ip_' . $ip,
+		'pollify_remove_ip_' . $poll->get_client_id() . '_' . $ip,
 		'_nonce'
 	);
 
