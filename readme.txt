@@ -94,6 +94,10 @@ Seamlessly collect user emails for community building and email marketing effort
 
 === Pollify Poll Maker Plugin Free Features at a Glance: ===
 
+See how to create a poll in WordPress with the free version:
+
+https://www.youtube.com/watch?v=PT0AR_GTfCw
+
 1. Gutenberg Block - Poll
     - Ability to create polls within the Gutenberg editor.
     - Options to add title, description, and poll options.
@@ -141,6 +145,11 @@ Seamlessly collect user emails for community building and email marketing effort
         - Display all IP addresses with total vote counts and locations.
 
 === Pollify Poll Maker Plugin Premium Features at a Glance: ===
+
+See how to add polls, NPS surveys and voting with Pollify Pro:
+
+https://www.youtube.com/watch?v=QWI60bbQHqY
+
 - Kudos Polls allow users to give quick, positive feedback — such as clapping or applause — without needing to write anything.
 - Up and Down Vote Polls enable users to vote using like/dislike or emojis, providing quick feedback on products or content.
 - NPS Polls allow users to select answers within a 1-10 range, ideal for gauging customer satisfaction or loyalty.
