@@ -643,7 +643,7 @@ msgid "Close message text"
 msgstr ""
 
 #: src/poll/edit.js:252
-msgid "Confiramtion message"
+msgid "Confirmation message"
 msgstr ""
 
 #: src/poll/edit.js:256

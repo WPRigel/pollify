@@ -72,6 +72,9 @@
 				&.has-custom-width {
 					max-width: none;
 
+					// Never narrower than the label, or the text is cut off on phones.
+					min-width: fit-content;
+
 					.wp-block-button__link {
 						width: 100%;
 					}
