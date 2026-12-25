@@ -50,6 +50,9 @@ class Menu {
 		// Load feedback poll overview template.
 		add_action( 'pollify_load_feedback_overview_template', [ $this, 'load_feedback_overview_template' ] );
 
+		// Save the "Polls per page" screen option (WordPress rejects custom options without this filter).
+		add_filter( 'set_screen_option_polls_per_page', [ $this, 'save_screen_option' ], 10, 3 );
+
 		// Footer texts on pollify pages. WordPress adds its version on the right at priority 10.
 		add_filter( 'admin_footer_text', [ $this, 'footer_rating_text' ] );
 		add_filter( 'update_footer', [ $this, 'footer_thanks_text' ], 11 );
@@ -303,6 +306,25 @@ class Menu {
 		];
 
 		add_screen_option( 'per_page', $args );
+	}
+
+	/**
+	 * Persist the "Polls per page" screen option value.
+	 *
+	 * @param mixed  $screen_option Existing filtered value (false by default).
+	 * @param string $option        Option name.
+	 * @param mixed  $value         Submitted value.
+	 *
+	 * @return int|false
+	 */
+	public function save_screen_option( $screen_option, string $option, $value ) {
+		if ( 'polls_per_page' !== $option ) {
+			return $screen_option;
+		}
+
+		$per_page = (int) $value;
+
+		return ( $per_page >= 1 && $per_page <= 999 ) ? $per_page : false;
 	}
 
 	/**

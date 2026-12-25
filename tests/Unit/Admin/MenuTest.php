@@ -72,4 +72,21 @@ class MenuTest extends AbstractTestCase {
 			$this->assertSame( 'Version', $menu->footer_thanks_text( 'Version' ) );
 		}
 	}
+
+	public function test_save_screen_option_accepts_valid_polls_per_page(): void {
+		$menu = new Menu();
+
+		$this->assertSame( 25, $menu->save_screen_option( false, 'polls_per_page', '25' ) );
+		$this->assertSame( 1, $menu->save_screen_option( false, 'polls_per_page', 1 ) );
+		$this->assertSame( 999, $menu->save_screen_option( false, 'polls_per_page', 999 ) );
+	}
+
+	public function test_save_screen_option_rejects_invalid_values_and_ignores_other_options(): void {
+		$menu = new Menu();
+
+		$this->assertFalse( $menu->save_screen_option( false, 'polls_per_page', 0 ) );
+		$this->assertFalse( $menu->save_screen_option( false, 'polls_per_page', -5 ) );
+		$this->assertFalse( $menu->save_screen_option( false, 'polls_per_page', 1000 ) );
+		$this->assertSame( 'keep', $menu->save_screen_option( 'keep', 'other_option', 25 ) );
+	}
 }
