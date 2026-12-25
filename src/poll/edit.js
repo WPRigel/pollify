@@ -249,7 +249,7 @@ const Edit = ( props ) => {
 					) }
 				</PanelBody>
 				<PanelBody
-					title={ __( 'Confiramtion message', 'poll-creator' ) }
+					title={ __( 'Confirmation message', 'poll-creator' ) }
 					className="pollify-confirmation-settings-sidebar-wrap"
 				>
 					<SelectControl
