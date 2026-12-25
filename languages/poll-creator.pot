@@ -2,37 +2,42 @@
 # This file is distributed under the GPL2.
 msgid ""
 msgstr ""
-"Project-Id-Version: Pollify 1.0.13\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/poll-creator\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-06-11T17:55:29+00:00\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.9.0\n"
+"POT-Creation-Date: 2026-12-24T12:49:27+00:00\n"
+"Project-Id-Version: Pollify 1.0.16\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/pollify\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: includes/Admin/Menu.php:106
-#: includes/Admin/Menu.php:107
-#: includes/Blocks.php:64
+#: pollify.php:3
+#: includes/Admin/Menu.php:166
+#: includes/Admin/Menu.php:167
+#: includes/Blocks.php:67
 msgid "Pollify"
 msgstr ""
 
 #. Plugin URI of the plugin
+#: pollify.php:4
 msgid "https://wprigel.com/pollify/"
 msgstr ""
 
 #. Description of the plugin
+#: pollify.php:5
 msgid "Pollify is the ultimate poll creator and survey maker plugin for WordPress, 100% powered by the Gutenberg editor. No short code required, no capping on vote counts. Enjoy the freedom & boost user engagement."
 msgstr ""
 
 #. Author of the plugin
+#: pollify.php:9
 msgid "wprigel"
 msgstr ""
 
 #. Author URI of the plugin
+#: pollify.php:10
 msgid "http://wprigel.com/"
 msgstr ""
 
@@ -52,7 +57,7 @@ msgid "Location"
 msgstr ""
 
 #: includes/Admin/IPsListTable.php:80
-#: includes/helpers/functions.php:386
+#: includes/helpers/functions.php:506
 #: templates/admin/overview.php:128
 msgid "Votes"
 msgstr ""
@@ -61,67 +66,98 @@ msgstr ""
 #: includes/Admin/IPsListTable.php:102
 #: includes/Admin/IPsListTable.php:122
 #: includes/Admin/IPsListTable.php:141
-#: includes/Admin/VotesListTable.php:196
-#: includes/Admin/VotesListTable.php:211
-#: includes/helpers/functions.php:491
-#: templates/admin/overview.php:270
+#: includes/Admin/VotesListTable.php:207
+#: includes/Admin/VotesListTable.php:226
+#: includes/helpers/functions.php:615
+#: templates/admin/overview.php:272
 msgid "N/A"
 msgstr ""
 
 #: includes/Admin/IPsListTable.php:122
-#: includes/Admin/VotesListTable.php:211
-#: includes/helpers/functions.php:491
+#: includes/Admin/VotesListTable.php:226
+#: includes/helpers/functions.php:615
 msgid "No IP collected (anonymous voting enabled)"
 msgstr ""
 
 #: includes/Admin/IPsListTable.php:141
-#: includes/Admin/VotesListTable.php:196
+#: includes/Admin/VotesListTable.php:207
 #: templates/admin/overview.php:191
 msgid "No location collected (anonymous voting enabled)"
 msgstr ""
 
 #: includes/Admin/IPsListTable.php:160
-#: includes/Admin/VotesListTable.php:242
+#: includes/Admin/VotesListTable.php:257
 msgid "All countries"
 msgstr ""
 
 #: includes/Admin/IPsListTable.php:169
-#: includes/Admin/PollsListTable.php:465
-#: includes/Admin/VotesListTable.php:261
+#: includes/Admin/PollsListTable.php:480
+#: includes/Admin/VotesListTable.php:276
 msgid "Filter"
 msgstr ""
 
+#: includes/Admin/Menu.php:84
+msgid "five star (opens in a new tab)"
+msgstr ""
+
+#. translators: 1: Plugin name, 2: Link with five stars
 #: includes/Admin/Menu.php:89
+#, php-format
+msgid "If you like %1$s, please give us a %2$s rating."
+msgstr ""
+
+#. translators: %s: Link to the wpRigel website
+#: includes/Admin/Menu.php:109
+#, php-format
+msgid "Thanks for choosing %s"
+msgstr ""
+
+#: includes/Admin/Menu.php:149
 msgid "Contact us"
 msgstr ""
 
-#: includes/Admin/Menu.php:91
+#: includes/Admin/Menu.php:151
 #: includes/Plugin.php:118
 msgid "Documentation"
 msgstr ""
 
-#: includes/Admin/Menu.php:145
+#: includes/Admin/Menu.php:205
 msgid "This poll will be permanently deleted and cannot be recovered."
 msgstr ""
 
 #: includes/Admin/Menu.php:236
+msgid "You are not allowed to see this poll."
+msgstr ""
+
+#: includes/Admin/Menu.php:300
 msgid "Polls per page"
 msgstr ""
 
-#: includes/Admin/Menu.php:333
+#: includes/Admin/Menu.php:348
 msgid "Failed to update the post content."
 msgstr ""
 
-#: includes/Admin/Menu.php:374
+#: includes/Admin/Menu.php:380
 msgid "IP address removed successfully."
 msgstr ""
 
-#: includes/Admin/Menu.php:376
+#: includes/Admin/Menu.php:382
 msgid "Failed to remove IP address."
 msgstr ""
 
-#: includes/Admin/Menu.php:405
+#: includes/Admin/Menu.php:414
 msgid "Vote deleted successfully."
+msgstr ""
+
+#: includes/Admin/Menu.php:436
+#: includes/FeedbackManager.php:383
+msgid "Poll not found"
+msgstr ""
+
+#: includes/Admin/Menu.php:440
+#: includes/FeedbackManager.php:269
+#: includes/FeedbackManager.php:421
+msgid "You are not allowed to change this poll."
 msgstr ""
 
 #: includes/Admin/PollsListTable.php:49
@@ -172,57 +208,60 @@ msgid "Reset Results"
 msgstr ""
 
 #: includes/Admin/PollsListTable.php:189
-#: includes/Admin/PollsListTable.php:288
-#: includes/Admin/PollsListTable.php:429
+#: includes/Admin/PollsListTable.php:296
+#: includes/Admin/PollsListTable.php:444
 msgid "Trash"
 msgstr ""
 
-#: includes/Admin/PollsListTable.php:261
+#: includes/Admin/PollsListTable.php:276
 msgid "Edit"
 msgstr ""
 
-#: includes/Admin/PollsListTable.php:262
+#: includes/Admin/PollsListTable.php:279
 msgid "View frontend"
 msgstr ""
 
-#: includes/Admin/PollsListTable.php:285
-#: includes/Admin/PollsListTable.php:427
+#: includes/Admin/PollsListTable.php:293
+#: includes/Admin/PollsListTable.php:442
 #: src/poll/edit.js:173
 msgid "Open"
 msgstr ""
 
-#: includes/Admin/PollsListTable.php:286
-#: includes/Admin/PollsListTable.php:300
-#: includes/Admin/PollsListTable.php:428
+#: includes/Admin/PollsListTable.php:294
+#: includes/Admin/PollsListTable.php:308
+#: includes/Admin/PollsListTable.php:443
 msgid "Closed"
 msgstr ""
 
-#: includes/Admin/PollsListTable.php:287
+#: includes/Admin/PollsListTable.php:295
 msgid "Schedule"
 msgstr ""
 
 #. translators: %s: poll end date
-#: includes/Admin/PollsListTable.php:296
+#: includes/Admin/PollsListTable.php:304
+#, php-format
 msgid "Ended at %s"
 msgstr ""
 
 #. translators: %s: poll end date
-#: includes/Admin/PollsListTable.php:304
+#: includes/Admin/PollsListTable.php:312
+#, php-format
 msgid "Will be ended on %s"
 msgstr ""
 
 #. translators: %s: votes count
-#: includes/Admin/PollsListTable.php:344
+#: includes/Admin/PollsListTable.php:352
 #: templates/admin/overview.php:79
 #: templates/results/horizointal-bar-chart.php:31
+#, php-format
 msgid "%s votes"
 msgstr ""
 
-#: includes/Admin/PollsListTable.php:426
+#: includes/Admin/PollsListTable.php:441
 msgid "All"
 msgstr ""
 
-#: includes/Admin/PollsListTable.php:450
+#: includes/Admin/PollsListTable.php:465
 msgid "All types"
 msgstr ""
 
@@ -251,7 +290,12 @@ msgstr ""
 msgid "Vote date"
 msgstr ""
 
-#: includes/Admin/VotesListTable.php:137
+#: includes/Admin/VotesListTable.php:133
+#: templates/admin/overview.php:256
+msgid "Deleted user"
+msgstr ""
+
+#: includes/Admin/VotesListTable.php:133
 #: templates/admin/overview.php:258
 msgid "Guest"
 msgstr ""
@@ -264,11 +308,17 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-#: includes/Admin/VotesListTable.php:254
+#: includes/Admin/VotesListTable.php:220
+#: includes/helpers/functions.php:620
+#: templates/admin/overview.php:268
+msgid "Hidden"
+msgstr ""
+
+#: includes/Admin/VotesListTable.php:269
 msgid "All answers"
 msgstr ""
 
-#: includes/Blocks.php:215
+#: includes/Blocks.php:248
 msgid "Inline list"
 msgstr ""
 
@@ -282,79 +332,77 @@ msgid "Invalid feedback type."
 msgstr ""
 
 #. translators: %s: Field name
-#: includes/FeedbackManager.php:203
+#: includes/FeedbackManager.php:210
+#, php-format
 msgid "Error: %s cannot be left empty. Please fill the required information"
 msgstr ""
 
-#: includes/FeedbackManager.php:228
-#: includes/FeedbackManager.php:231
+#: includes/FeedbackManager.php:247
+#: includes/FeedbackManager.php:250
 msgid "Options must contain type and option value"
 msgstr ""
 
-#: includes/FeedbackManager.php:237
+#: includes/FeedbackManager.php:256
+#: includes/REST/PollsController.php:145
 msgid "Client id is not valid"
 msgstr ""
 
-#: includes/FeedbackManager.php:274
+#: includes/FeedbackManager.php:308
 msgid "Poll not updated successfully"
 msgstr ""
 
-#: includes/FeedbackManager.php:302
+#: includes/FeedbackManager.php:336
 msgid "Poll not created successfully"
 msgstr ""
 
-#: includes/FeedbackManager.php:349
-msgid "Poll not found"
-msgstr ""
-
-#: includes/FeedbackManager.php:399
+#: includes/FeedbackManager.php:437
 msgid "Poll not moved to trash"
 msgstr ""
 
-#: includes/FeedbackManager.php:496
-#: includes/FeedbackManager.php:507
+#: includes/FeedbackManager.php:534
+#: includes/FeedbackManager.php:545
 msgid "Poll not deleted successfully"
 msgstr ""
 
-#: includes/FeedbackManager.php:529
+#: includes/FeedbackManager.php:567
 msgid "Poll ID cannot be empty"
 msgstr ""
 
-#: includes/helpers/functions.php:373
+#: includes/helpers/functions.php:493
 msgid "Overview"
 msgstr ""
 
-#: includes/helpers/functions.php:400
+#: includes/helpers/functions.php:520
 msgid "IP Details"
 msgstr ""
 
-#: includes/helpers/functions.php:526
+#: includes/helpers/functions.php:655
 msgid "Remove"
 msgstr ""
 
-#: includes/helpers/functions.php:530
+#: includes/helpers/functions.php:659
 msgid "Are you sure you want to remove all votes from this IP? This operation cannot be undone. Just make sure before proceed"
 msgstr ""
 
-#: includes/Model/Feedback.php:299
+#: includes/Model/Feedback.php:321
 msgid "Options are empty."
 msgstr ""
 
-#: includes/Model/Feedback.php:303
+#: includes/Model/Feedback.php:325
 #: templates/poll/poll.php:206
 #: src/poll/edit.js:238
 #: src/poll/edit.js:241
 msgid "This poll is closed"
 msgstr ""
 
-#: includes/Model/Feedback.php:311
+#: includes/Model/Feedback.php:333
 #: src/poll/edit.js:335
 #: src/poll/edit.js:337
 msgid "Please log in to vote."
 msgstr ""
 
-#: includes/Model/Feedback.php:327
-#: src/poll/view.js:260
+#: includes/Model/Feedback.php:349
+#: src/poll/view.js:277
 msgid "You have already voted."
 msgstr ""
 
@@ -362,62 +410,87 @@ msgstr ""
 msgid "Get started"
 msgstr ""
 
-#: includes/REST/PollsController.php:78
+#: includes/REST/PollsController.php:74
+#: includes/REST/PollsController.php:510
 msgid "Client ID (UUID) for the poll."
 msgstr ""
 
-#: includes/REST/PollsController.php:113
-#: includes/REST/PollsController.php:133
+#: includes/REST/PollsController.php:103
+#: includes/REST/PollsController.php:121
 msgid "Client ID for the poll."
 msgstr ""
 
-#: includes/REST/PollsController.php:243
+#: includes/REST/PollsController.php:363
 msgid "Poll deleted successfully"
 msgstr ""
 
-#: includes/REST/PollsController.php:289
+#: includes/REST/PollsController.php:409
 msgid "Poll permanently deleted"
 msgstr ""
 
-#: includes/REST/PollsController.php:304
+#: includes/REST/PollsController.php:424
 msgid "Invalid resource id."
 msgstr ""
 
-#: includes/REST/PollsController.php:347
-#: includes/REST/VotesController.php:245
+#: includes/REST/PollsController.php:464
+msgid "Sort the list by this field."
+msgstr ""
+
+#: includes/REST/PollsController.php:470
+msgid "Sort direction."
+msgstr ""
+
+#: includes/REST/PollsController.php:476
+msgid "Only show polls with this status. \"all\" shows everything except trash."
+msgstr ""
+
+#: includes/REST/PollsController.php:482
+msgid "Only show polls of this type."
+msgstr ""
+
+#: includes/REST/PollsController.php:503
+#: includes/REST/VotesController.php:280
 msgid "Unique identifier for the object."
 msgstr ""
 
-#: includes/REST/PollsController.php:353
+#: includes/REST/PollsController.php:516
 msgid "Poll title"
 msgstr ""
 
-#: includes/REST/PollsController.php:360
+#: includes/REST/PollsController.php:521
 msgid "Poll description"
 msgstr ""
 
-#: includes/REST/PollsController.php:366
-msgid "The poll type. It can be normal poll, quize or NPS"
+#: includes/REST/PollsController.php:526
+msgid "The poll type."
 msgstr ""
 
-#: includes/REST/PollsController.php:373
+#: includes/REST/PollsController.php:532
 msgid "Poll status"
 msgstr ""
 
-#: includes/REST/PollsController.php:381
-msgid "From where the poll was created"
+#: includes/REST/PollsController.php:539
+msgid "ID of the post that holds the poll."
 msgstr ""
 
-#: includes/REST/PollsController.php:387
+#: includes/REST/PollsController.php:544
 msgid "Poll options"
 msgstr ""
 
-#: includes/REST/PollsController.php:392
-msgid "The date the withdraw request has beed created in the site's timezone."
+#: includes/REST/PollsController.php:566
+msgid "Poll settings"
 msgstr ""
 
-#: includes/REST/PollsController.php:398
-msgid "The date the withdraw request has beed updated in the site's timezone."
+#: includes/REST/PollsController.php:571
+msgid "Number of saved votes. Only set in lists."
+msgstr ""
+
+#: includes/REST/PollsController.php:577
+msgid "The date the poll was created, in the site's timezone."
+msgstr ""
+
+#: includes/REST/PollsController.php:583
+msgid "The date the poll was last updated, in the site's timezone."
 msgstr ""
 
 #: includes/REST/VotesController.php:56
@@ -433,19 +506,23 @@ msgstr ""
 msgid "Invalid poll"
 msgstr ""
 
-#: includes/REST/VotesController.php:180
+#: includes/REST/VotesController.php:186
 msgid "Another vote is being processed. Please try again."
 msgstr ""
 
-#: includes/REST/VotesController.php:221
+#: includes/REST/VotesController.php:254
 msgid "Too many requests. Please try again later."
 msgstr ""
 
-#: includes/REST/VotesController.php:252
+#: includes/REST/VotesController.php:287
 msgid "Option IDs"
 msgstr ""
 
-#: includes/REST/VotesController.php:257
+#: includes/REST/VotesController.php:294
+msgid "Vote nonce"
+msgstr ""
+
+#: includes/REST/VotesController.php:298
 msgid "Return with result or not"
 msgstr ""
 
@@ -457,20 +534,28 @@ msgstr ""
 msgid "Invalid poll data."
 msgstr ""
 
-#: includes/Votes.php:69
+#: includes/Votes.php:73
+msgid "You have selected too many options."
+msgstr ""
+
+#: includes/Votes.php:78
 msgid "Invalid poll option."
 msgstr ""
 
-#: includes/Votes.php:130
+#: includes/Votes.php:139
 msgid "Sorry vote not accepted."
 msgstr ""
 
-#: includes/Votes.php:533
+#: includes/Votes.php:558
 msgid "Client ID or User IP is empty."
 msgstr ""
 
-#: includes/Votes.php:568
+#: includes/Votes.php:608
 msgid "Invalid vote ID."
+msgstr ""
+
+#: pollify.php:98
+msgid "Pollify cannot start because some of its files are missing. Please install the plugin again."
 msgstr ""
 
 #: templates/admin/overview.php:30
@@ -488,11 +573,13 @@ msgstr ""
 #. translators: %s: percentage
 #: templates/admin/overview.php:85
 #: templates/results/horizointal-bar-chart.php:37
+#, php-format
 msgid "%s%"
 msgstr ""
 
 #. translators: %s: total votes
 #: templates/admin/overview.php:103
+#, php-format
 msgid "Total votes: %s"
 msgstr ""
 
@@ -535,20 +622,20 @@ msgstr ""
 msgid "Recent votes"
 msgstr ""
 
-#: templates/admin/overview.php:270
+#: templates/admin/overview.php:272
 msgid "No IP address collected (anonymous voting enabled)"
 msgstr ""
 
-#: templates/admin/overview.php:300
+#: templates/admin/overview.php:302
 msgid "See all votes"
 msgstr ""
 
-#: templates/admin/overview.php:304
+#: templates/admin/overview.php:306
 msgid "No recent votes found for this poll"
 msgstr ""
 
-#: templates/admin/overview.php:320
-#: templates/admin/overview.php:337
+#: templates/admin/overview.php:322
+#: templates/admin/overview.php:339
 msgid "Search by IP"
 msgstr ""
 
@@ -583,6 +670,7 @@ msgstr ""
 
 #. translators: %s: total votes
 #: templates/results/horizointal-bar-chart.php:54
+#, php-format
 msgid "Total votes %s"
 msgstr ""
 
