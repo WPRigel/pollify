@@ -43,7 +43,7 @@ $data = ! empty( $data ) ? $data : [];
 					// CSS width must use a period as decimal separator regardless of locale.
 					$percentage_style = number_format( (float) $result_option['percentage'], 2, '.', '' ) . '%';
 					?>
-					<div class="bar-fill" style="width:<?php echo esc_html( $percentage_style ); ?>"></div>
+					<div class="bar-fill" style="width:<?php echo esc_html( $percentage_style ); ?>" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo esc_attr( number_format( (float) $result_option['percentage'], 2, '.', '' ) ); ?>" aria-label="<?php echo esc_attr( wp_sprintf( __( '%1$s: %2$s%%', 'poll-creator' ), wp_strip_all_tags( $result_option['option'] ?? '' ), number_format_i18n( (float) $result_option['percentage'], 2 ) ) ); ?>"></div>
 				</div>
 			</div>
 			<?php endforeach; ?>

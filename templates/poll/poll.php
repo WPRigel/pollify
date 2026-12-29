@@ -209,7 +209,7 @@ echo wp_kses(
 					</div>
 				<?php else : ?>
 					<?php if ( $is_already_voted ) : ?>
-						<div class="response-message">
+						<div class="response-message" role="status">
 							<?php
 							if ( ! empty( $attributes['confirmationMessageType'] ) && 'view-result' === $attributes['confirmationMessageType'] ) {
 								echo wp_kses_post( $attributes['viewResultconfirmationMessage'] );

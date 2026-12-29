@@ -112,7 +112,11 @@ const Poll = {
 			zIndex: '99999',
 		} );
 
+		const previouslyFocused = document.activeElement;
 		const inner = document.createElement( 'div' );
+		inner.setAttribute( 'role', 'dialog' );
+		inner.setAttribute( 'aria-modal', 'true' );
+		inner.setAttribute( 'aria-label', 'Login required' );
 		inner.className = 'pollify-login-popup-inner';
 		Object.assign( inner.style, {
 			background: '#fff',
@@ -126,6 +130,8 @@ const Poll = {
 
 		const closeBtn = document.createElement( 'button' );
 		closeBtn.className = 'pollify-login-popup-close';
+		closeBtn.type = 'button';
+		closeBtn.setAttribute( 'aria-label', 'Close' );
 		closeBtn.textContent = '\u00D7';
 		Object.assign( closeBtn.style, {
 			position: 'absolute',
@@ -153,16 +159,39 @@ const Poll = {
 		inner.appendChild( p );
 		overlay.appendChild( inner );
 
+		const closePopup = () => {
+			overlay.remove();
+			document.removeEventListener( 'keydown', onKeydown );
+			previouslyFocused?.focus?.();
+		};
+		const onKeydown = ( e ) => {
+			if ( e.key === 'Escape' ) {
+				closePopup();
+			} else if ( e.key === 'Tab' ) {
+				const focusable = inner.querySelectorAll( 'button, a[href]' );
+				const first = focusable[ 0 ];
+				const last = focusable[ focusable.length - 1 ];
+				if ( e.shiftKey && document.activeElement === first ) {
+					e.preventDefault();
+					last.focus();
+				} else if ( ! e.shiftKey && document.activeElement === last ) {
+					e.preventDefault();
+					first.focus();
+				}
+			}
+		};
+		document.addEventListener( 'keydown', onKeydown );
 		overlay.addEventListener( 'click', ( e ) => {
 			if (
 				e.target === overlay ||
 				e.target.classList.contains( 'pollify-login-popup-close' )
 			) {
-				overlay.remove();
+				closePopup();
 			}
 		} );
 
 		document.body.appendChild( overlay );
+		closeBtn.focus();
 	},
 
 	startLoading( element ) {
@@ -191,9 +220,9 @@ const Poll = {
 
 	addError( element, error ) {
 		const formWrapper = element.closest( '.pollify-poll-form' );
-		const html = `<div class="errors">
+		const html = `<div class="errors" role="alert">
 			<div class="message">${ error }</div>
-			<div class="close">&#x2715;</div>
+			<button type="button" class="close" aria-label="Dismiss error">&#x2715;</button>
 		</div>`;
 
 		// Remove the existing errors html from the form.
@@ -215,7 +244,7 @@ const Poll = {
 
 	addResonseMessage( element, message ) {
 		const mainWrapper = element.closest( '.pollify-poll-form' );
-		const html = `<div class="response-message">${ message }</div>`;
+		const html = `<div class="response-message" role="status" tabindex="-1">${ message }</div>`;
 
 		// Remove the existing response html from the form.
 		mainWrapper.querySelector( '.submit-button-wrapper' )?.remove();
@@ -225,6 +254,7 @@ const Poll = {
 			'beforeend',
 			this.sanitizeHTML( html )
 		);
+		mainWrapper.querySelector( '.response-message' )?.focus();
 	},
 
 	/**
@@ -337,6 +367,8 @@ const Poll = {
 					wrapper.innerHTML = Poll.sanitizeHTML(
 						response.resultTemplate
 					);
+					wrapper.setAttribute( 'tabindex', '-1' );
+					wrapper.focus();
 				} else {
 					Poll.addResonseMessage(
 						element,

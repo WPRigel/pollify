@@ -26,7 +26,8 @@ $poll_options = array_filter(
 );
 
 if ( ! empty( $poll_options ) ) : ?>
-	<div class="poll-options-wrapper">
+	<fieldset class="poll-options-wrapper">
+		<legend class="poll-options-legend"><?php echo wp_kses_post( $attributes['title'] ?? __( 'Poll options', 'poll-creator' ) ); ?></legend>
 		<?php foreach ( $poll_options as $option ) : ?>
 			<div class="option">
 				<div class="option-selector">
@@ -42,6 +43,6 @@ if ( ! empty( $poll_options ) ) : ?>
 				</label>
 			</div>
 		<?php endforeach; ?>
-	</div>
+	</fieldset>
 
 <?php endif; ?>
