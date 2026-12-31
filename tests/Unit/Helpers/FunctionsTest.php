@@ -401,4 +401,48 @@ class FunctionsTest extends AbstractTestCase {
 		$this->stub_users( 1 );
 		$this->assertTrue( pollify_can_move_poll_to_post( $this->make_poll( '20' ), 10 ) );
 	}
+
+	// -----------------------------------------------------------------------
+	// pollify_get_login_redirect_url()
+	// -----------------------------------------------------------------------
+
+	private function get_login_redirect_url( $permalink, string $home, ?string $request_uri ): string {
+		Functions\when( 'get_permalink' )->justReturn( $permalink );
+		Functions\when( 'home_url' )->justReturn( $home );
+		Functions\when( 'wp_parse_url' )->alias( 'parse_url' );
+		Functions\when( 'esc_url_raw' )->returnArg();
+
+		$previous = $_SERVER['REQUEST_URI'] ?? null;
+
+		if ( null === $request_uri ) {
+			unset( $_SERVER['REQUEST_URI'] );
+		} else {
+			$_SERVER['REQUEST_URI'] = $request_uri;
+		}
+
+		try {
+			return pollify_get_login_redirect_url();
+		} finally {
+			if ( null === $previous ) {
+				unset( $_SERVER['REQUEST_URI'] );
+			} else {
+				$_SERVER['REQUEST_URI'] = $previous;
+			}
+		}
+	}
+
+	public function test_login_redirect_url_is_the_permalink_of_the_post(): void {
+		$this->assertSame( 'https://example.com/poll/', $this->get_login_redirect_url( 'https://example.com/poll/', 'https://example.com', '/other/' ) );
+	}
+
+	public function test_login_redirect_url_falls_back_to_the_current_url_without_a_post(): void {
+		$this->assertSame( 'https://example.com/missing/?a=1', $this->get_login_redirect_url( false, 'https://example.com', '/missing/?a=1' ) );
+		$this->assertSame( 'http://example.com:8080/blog/?s=none', $this->get_login_redirect_url( false, 'http://example.com:8080/blog', '/blog/?s=none' ) );
+		$this->assertSame( 'https://example.com/', $this->get_login_redirect_url( false, 'https://example.com', null ) );
+	}
+
+	public function test_login_redirect_url_never_leaves_the_site(): void {
+		$this->assertSame( 'https://example.com/evil.test/x', $this->get_login_redirect_url( false, 'https://example.com', '//evil.test/x' ) );
+		$this->assertSame( 'https://example.com/https://evil.test/', $this->get_login_redirect_url( false, 'https://example.com', 'https://evil.test/' ) );
+	}
 }

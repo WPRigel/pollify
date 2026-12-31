@@ -745,3 +745,28 @@ function pollify_filter_allowed_blocks_recursive( array $blocks, array $allowed_
 
 	return $found;
 }
+
+/**
+ * Get the URL that visitors return to after they log in.
+ *
+ * It is the permalink of the current post. A page without a post, such as a 404
+ * or an empty search, has no permalink, so the URL of the current request is used.
+ *
+ * @since 1.0.17
+ *
+ * @return string
+ */
+function pollify_get_login_redirect_url(): string {
+	$permalink = get_permalink();
+
+	if ( $permalink ) {
+		return $permalink;
+	}
+
+	// The host comes from the site settings and not from the request, which a visitor can change.
+	$home   = wp_parse_url( home_url() );
+	$origin = ( $home['scheme'] ?? 'https' ) . '://' . ( $home['host'] ?? '' ) . ( isset( $home['port'] ) ? ':' . $home['port'] : '' );
+	$path   = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+
+	return $origin . '/' . ltrim( $path, '/' );
+}

@@ -33,9 +33,10 @@ $require_login        = ! empty( $attributes['requireLogin'] );
 $require_login_action = $attributes['requireLoginAction'] ?? 'hide';
 $user_not_logged_in   = $require_login && ! is_user_logged_in();
 $custom_login_url     = ! empty( $attributes['requireLoginUrl'] ) ? esc_url_raw( $attributes['requireLoginUrl'], [ 'http', 'https' ] ) : '';
+$login_redirect_url   = pollify_get_login_redirect_url();
 $login_url            = $custom_login_url
-	? add_query_arg( 'redirect_to', rawurlencode( get_permalink() ), $custom_login_url )
-	: wp_login_url( get_permalink() );
+	? add_query_arg( 'redirect_to', rawurlencode( $login_redirect_url ), $custom_login_url )
+	: wp_login_url( $login_redirect_url );
 
 if ( $user_not_logged_in && 'popup' !== $require_login_action ) {
 	?>
